@@ -12,7 +12,7 @@ sealed class LiveRenderer:IDisposable {
  readonly byte[] pixels=new byte[192*192*4];
  public readonly Bitmap Image=new Bitmap(192,192,PixelFormat.Format32bppPArgb);
  public LiveRenderer(){
-  var launch=new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"nodejs","node.exe"),"animate.js"){
+  var launch=new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"nodejs","node.exe"),"src/animate.js"){
    WorkingDirectory=Application.StartupPath,UseShellExecute=false,CreateNoWindow=true,
    RedirectStandardInput=true,RedirectStandardOutput=true
   };

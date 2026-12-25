@@ -136,7 +136,7 @@ class Cat : Overlay {
   options.Pointer=hidden?PointerStyle.系统默认:PointerStyle.箭头;
   Apply(options);
   if(settings!=null && !settings.IsDisposed)settings.Refresh();
- } Bitmap sheet=new Bitmap(typeof(Cat).Assembly.GetManifestResourceStream("cat.png"));
+ }
  Bitmap frame=new Bitmap(144,128,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
  System.Threading.Timer timer;
  int scheduled;
@@ -205,7 +205,8 @@ class Cat : Overlay {
  Cat(){
   FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
   follow=new Follow(Cursor.Position);
-  tray.Icon=Icon.FromHandle(sheet.Clone(new Rectangle(0,0,144,128),sheet.PixelFormat).GetHicon());
+  using(var icon=new Bitmap(typeof(Cat).Assembly.GetManifestResourceStream("tray.png")))
+   tray.Icon=Icon.FromHandle(icon.GetHicon());
   tray.Text="Cat Cursor";
   tray.DoubleClick+=(s,e)=>OpenSettings();
   ConfigureMenu();
