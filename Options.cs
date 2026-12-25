@@ -6,7 +6,10 @@ using System.IO;
 using System.Xml.Serialization;
 
 public enum PointerStyle { 箭头, 金点, 隐藏, 系统默认 }
+public enum Pet { 黑猫, 橘猫, 棕狗, 巴哥犬, 腊肠犬, 金丝熊, 灰兔 }
 public class Options {
+ [Category("外观"),DisplayName("宠物外观")] public Pet Coat {get;set;}
+ [Category("互动"),DisplayName("毛线球"),Description("Ctrl + Alt + Y 显示或隐藏，按住球拖动，松开可甩球。")] public bool YarnBall {get;set;}
  [Category("跟随"),DisplayName("最高速度（像素/秒）")] public int Speed {get;set;}
  [Category("跟随"),DisplayName("跟随延迟（毫秒）")] public int Lag {get;set;}
  [Category("外观"),DisplayName("小猫大小（%）")] public int Scale {get;set;}

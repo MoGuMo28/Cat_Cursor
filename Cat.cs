@@ -23,6 +23,74 @@ class Overlay : Form {
  }
 }
 class Cat : Overlay {
+ readonly Yarn yarn=new Yarn();
+ readonly string[] coats={"black","orange","dog","pug","dachshund","hamster","rabbit"};
+ readonly DragGesture drag=new DragGesture();
+ double nextOrderCheck;
+ [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hwnd,int cmd);
+ [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
+ [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd,out WindowRect rect);
+ [StructLayout(LayoutKind.Sequential)] struct WindowRect {public int Left,Top,Right,Bottom;}
+ void MaintainOrder(){
+  if(Now<nextOrderCheck)return;
+  nextOrderCheck=Now+.05;
+  var above=GetWindow(Handle,3);
+  bool raise=false;
+  WindowRect current;
+  if(!GetWindowRect(Handle,out current))return;
+  Rectangle catBox=Rectangle.FromLTRB(current.Left,current.Top,current.Right,current.Bottom);
+  for(int n=0;n<64 && above!=IntPtr.Zero;n++,above=GetWindow(above,3)){
+   WindowRect r;
+   if(!IsWindowVisible(above)||!GetWindowRect(above,out r))continue;
+   var box=Rectangle.FromLTRB(r.Left,r.Top,r.Right,r.Bottom);
+   if(box.IntersectsWith(catBox)||box.IntersectsWith(pointer.Bounds)||(yarn.Visible&&box.IntersectsWith(yarn.Bounds))){
+    raise=true;break;
+   }
+  }
+  const uint flags=0x213;
+  if(raise)SetWindowPos(Handle,new IntPtr(-1),0,0,0,0,flags);
+  if(raise||GetWindow(pointer.Handle,3)!=Handle)SetWindowPos(pointer.Handle,Handle,0,0,0,0,flags);
+  if(yarn.Visible && GetWindow(yarn.Handle,3)!=pointer.Handle)SetWindowPos(yarn.Handle,pointer.Handle,0,0,0,0,flags);
+ }
+ void EndDrag(bool cancelled){
+  if(!drag.Down)return;
+  if(drag.Active)QueueAction("drop");
+  else if(drag.Ball && !cancelled){
+   yarn.Kick(Cursor.Position);
+   if(options.Paws)QueueAction("left");
+  }
+  drag.End();
+ }
+ void UpdateDrag(Point mouse){
+  if(!drag.Down)return;
+  if(drag.Released){EndDrag(false);return;}
+  if(drag.StartIfReady(mouse,Now))QueueAction(drag.Ball?"yarn":"grab");
+ } void ToggleYarn(){
+  options.YarnBall=!options.YarnBall;
+  Apply(options);
+ }
+ void ConfigureMenu(){
+  var menu=new ContextMenuStrip();
+  menu.Items.Add("设置…",null,(s,e)=>OpenSettings());
+  var pets=new ToolStripMenuItem("切换宠物");
+  foreach(Pet item in Enum.GetValues(typeof(Pet))){
+   Pet choice=item;
+   pets.DropDownItems.Add(choice.ToString(),null,(s,e)=>{options.Coat=choice;Apply(options);});
+  }
+  menu.Items.Add(pets);
+  var ball=menu.Items.Add("毛线球",null,(s,e)=>ToggleYarn());
+  menu.Opening+=(s,e)=>{
+   ball.Text=(yarn.Visible?"收起":"放出")+"毛线球    Ctrl+Alt+Y";
+   foreach(ToolStripMenuItem pet in pets.DropDownItems)pet.Checked=pet.Text==options.Coat.ToString();
+  };
+  menu.Items.Add("切换系统光标    Ctrl+Alt+C",null,(s,e)=>SwitchPointer());
+  menu.Items.Add(new ToolStripSeparator());
+  menu.Items.Add("伸懒腰",null,(s,e)=>QueueAction("stretch"));
+  menu.Items.Add("喵喵",null,(s,e)=>QueueAction("meow"));
+  menu.Items.Add("转圈",null,(s,e)=>QueueAction("loading"));
+  menu.Items.Add("退出",null,(s,e)=>Close());
+  tray.ContextMenuStrip=menu;
+ }
  Options options=Options.Load();
  Follow follow;
  double lastTick;
@@ -37,6 +105,11 @@ class Cat : Overlay {
  }
  void Apply(Options value){
   options=value;
+  if(settings!=null && !settings.IsDisposed)settings.Refresh();
+  if(options.YarnBall!=yarn.Visible){
+   if(drag.Ball)EndDrag(true);
+   if(options.YarnBall)yarn.Place(Cursor.Position);else yarn.Hide();
+  }
 
   if(guarded && hidden!=(options.Pointer!=PointerStyle.系统默认))ChangeCursor(!hidden);
   using(var g=Graphics.FromImage(arrow)){
@@ -99,7 +172,12 @@ class Cat : Overlay {
  void QueueAction(string name){
   if(events.Count<12)events.Add(name);
  } protected override void WndProc(ref Message m){
-  if(m.Msg==786){SwitchPointer();}
+  if(m.Msg==786){
+   switch(m.WParam.ToInt32()){
+    case 1:SwitchPointer();break;
+    case 2:ToggleYarn();break;
+   }
+  }
   if(m.Msg==255){
    int header=8+2*IntPtr.Size;
    uint size=128;
@@ -107,7 +185,15 @@ class Cat : Overlay {
    try{
     if(GetRawInputData(m.LParam,0x10000003,data,ref size,header)==header+24 && Marshal.ReadInt32(data)==0){
      int flags=Marshal.ReadInt16(data,header+4);
-     if(options.Paws && (flags&1)!=0)QueueAction((ModifierKeys&Keys.Control)!=0?"right":"left");
+     if((flags&1)!=0){
+      EndDrag(true);
+      Point pt=Cursor.Position;
+      bool ball=yarn.Visible && yarn.Hit(pt);
+      bool ctrl=(ModifierKeys&Keys.Control)!=0;
+      if(!ctrl)drag.Begin(pt,Now,ball);
+      if(options.Paws && !ball)QueueAction(ctrl?"right":"left");
+     }
+     if((flags&2)!=0)EndDrag(false);
      if(options.Paws && (flags&4)!=0)QueueAction("right");
      if(options.Paws && (flags&16)!=0)QueueAction("both");
      if(options.Roll && (flags&0xc00)!=0)QueueAction("wheel"+(-Marshal.ReadInt16(data,header+6)));
@@ -122,7 +208,7 @@ class Cat : Overlay {
   tray.Icon=Icon.FromHandle(sheet.Clone(new Rectangle(0,0,144,128),sheet.PixelFormat).GetHicon());
   tray.Text="Cat Cursor";
   tray.DoubleClick+=(s,e)=>OpenSettings();
-  tray.ContextMenu=new ContextMenu(new[]{new MenuItem("设置…",(s,e)=>OpenSettings()),new MenuItem("切换系统光标    Ctrl+Alt+C",(s,e)=>SwitchPointer()),new MenuItem("-"),new MenuItem("伸懒腰",(s,e)=>QueueAction("stretch")),new MenuItem("喵喵",(s,e)=>QueueAction("meow")),new MenuItem("转圈",(s,e)=>QueueAction("loading")),new MenuItem("退出",(s,e)=>Close())});
+  ConfigureMenu();
   tray.Visible=true;
 
  }
@@ -131,13 +217,14 @@ class Cat : Overlay {
   Device d=new Device{page=1,usage=2,flags=256,window=Handle};
   if(!RegisterRawInputDevices(ref d,1,Marshal.SizeOf(d)))throw new Exception("Mouse registration failed");
   RegisterHotKey(Handle,1,0x4003,0x43);
+  RegisterHotKey(Handle,2,0x4003,0x59);
   pointer.Show();timeBeginPeriod(1);lastTick=Now-.02;
   timer=new System.Threading.Timer(Schedule,null,0,4);
   var info=new ProcessStartInfo(Application.ExecutablePath,"watch "+Process.GetCurrentProcess().Id){UseShellExecute=false,CreateNoWindow=true};
   using(var ready=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,"CatCursorReady"+Process.GetCurrentProcess().Id)){Process.Start(info);guarded=ready.WaitOne(3000);Apply(options);}
  }
  protected override void OnFormClosed(FormClosedEventArgs e){
-  closing=true;timer.Dispose();timeEndPeriod(1);renderer.Dispose();if(hidden)ChangeCursor(false);tray.Dispose();pointer.Dispose();base.OnFormClosed(e);
+  closing=true;timer.Dispose();timeEndPeriod(1);renderer.Dispose();if(hidden)ChangeCursor(false);tray.Dispose();yarn.Dispose();pointer.Dispose();base.OnFormClosed(e);
  }
  void Schedule(object state){
   if(closing || System.Threading.Interlocked.Exchange(ref scheduled,1)!=0)return;
@@ -151,17 +238,22 @@ class Cat : Overlay {
  async void DrawCat(){
   Point mouse=Cursor.Position;
   if(mouse!=lastPointer)UpdatePointer(mouse);
+  MaintainOrder();
   double now=Now;
   if(rendering || closing || now<nextFrame)return;
   nextFrame=Math.Max(now+.008,nextFrame+1.0/60);
   rendering=true;
   try{
    double dt=Math.Min(.05,now-lastTick);lastTick=now;
-   follow.Step(mouse,dt,options);
+   UpdateDrag(mouse);
+   if(yarn.Visible)yarn.Step(mouse,drag.Active && drag.Ball,dt);
+   if(drag.Active){follow.X=mouse.X;follow.Y=mouse.Y;}
+   else follow.Step(mouse,dt,options);
    var center=new Point((int)Math.Round(follow.X),(int)Math.Round(follow.Y));
+   if(yarn.Visible && !drag.Active && (events.Contains("right")||events.Contains("both")))yarn.Kick(center);
    string command=String.Format(System.Globalization.CultureInfo.InvariantCulture,
-    "{0:F3} {1} {2} {3} {4} {5} {6}",now*1000,center.X,center.Y,
-    options.Sit,options.Sleep,options.Shake?1:0,String.Join(" ",events));
+    "{0:F3} {1} {2} {3} {4} {5} coat={6} {7}",now*1000,center.X,center.Y,
+    options.Sit,options.Sleep,options.Shake?1:0,coats[(int)options.Coat],String.Join(" ",events));
    events.Clear();
    await renderer.Render(command);
    if(closing)return;
@@ -204,8 +296,3 @@ class Cat : Overlay {
   }
  }
 }
-
-
-
-
-

@@ -21,6 +21,18 @@ function render(input) {
   lastX=x
   lastY=y
   for(const event of events){
+    if(event.startsWith("coat=")){
+      const coat=event.slice(5)
+      if(CatRig.COATS[coat] && CatRig.coat!==coat){
+        CatRig.coat=coat
+        CatClips.animal=CatRig.animal
+        pawYaw=release=undefined
+      }
+      continue
+    }
+    if(event==="grab"){controller.grab({height:2,dy:0});continue}
+    if(event==="yarn"){controller.grab({height:38,dy:9});continue}
+    if(event==="drop"){controller.drop();continue}
     if(['left','right','both'].includes(event)){
       if(lastYaw!==undefined)pawYaw=lastYaw
       controller.press(event,x,y,now)
@@ -43,7 +55,7 @@ function render(input) {
   if(process.argv.includes('--test') && previousState!==v.state)console.error(now,v.state,lastYaw.toFixed(2))
   previousState=v.state
   ctx.clearRect(0,0,192,192)
-  CatRig.draw(ctx,v.pose,{x:96,y:114,scale:.74})
+  CatRig.draw(ctx,v.pose,{x:96,y:114,scale:.74*CatRig.ANIMALS[CatRig.animal].scale})
   const pixels=canvas.data()
   const words=new Uint32Array(pixels.buffer,pixels.byteOffset,pixels.length/4)
   for(let i=0;i<words.length;i++){
