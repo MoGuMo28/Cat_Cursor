@@ -38,11 +38,15 @@ sealed class Yarn : Overlay {
   if(!Visible)Show();
   Step(mouse,false,0);
  }
- public void Kick(Point cat){
-  double dx=x-cat.X,dy=y-cat.Y,d=Math.Sqrt(dx*dx+dy*dy);
-  if(d>100)return;
-  vx=d<5?540:650*dx/d;
-  vy=d<5?-180:650*dy/d;
+ public void Kick(Point hit,double yaw=0,int paw=1,double scale=1.16){
+  double dx=x-hit.X,dz=(y-hit.Y)/.6,d=Math.Sqrt(dx*dx+dz*dz);
+  if(d>22+26*scale)return;
+  double angle=yaw+(paw==3?0:paw==1?-.22:.22);
+  double factor=d>4?.45/d:0;
+  double ax=Math.Sin(angle)+dx*factor,az=Math.Cos(angle)+dz*factor;
+  double speed=(760+160*scale)*(paw==3?1.4:1)/Math.Max(.01,Math.Sqrt(ax*ax+az*az));
+  vx=vx*.2+ax*speed;
+  vy=vy*.2+az*speed*.6;
  }
  public void Step(Point mouse,bool held,double dt){
   if(held){

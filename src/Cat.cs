@@ -56,7 +56,7 @@ class Cat : Overlay {
   if(!drag.Down)return;
   if(drag.Active)QueueAction("drop");
   else if(drag.Ball && !cancelled){
-   yarn.Kick(Cursor.Position);
+   if(!options.Paws)yarn.Kick(Cursor.Position);
    if(options.Paws)QueueAction("left");
   }
   drag.End();
@@ -92,6 +92,12 @@ class Cat : Overlay {
   tray.ContextMenuStrip=menu;
  }
  Options options=Options.Load();
+ WheelZoom zoom;
+ void ResizePet(int steps){
+  if(closing)return;
+  options.Scale=Math.Max(40,Math.Min(400,options.Scale+steps*10));
+  Apply(options);
+ }
  Follow follow;
  double lastTick;
  Overlay pointer=new Overlay();
@@ -105,6 +111,8 @@ class Cat : Overlay {
  }
  void Apply(Options value){
   options=value;
+  if(zoom!=null)zoom.Enabled=options.WheelResize;
+  tray.Text="Cat Cursor · "+options.Scale+"%";
   if(settings!=null && !settings.IsDisposed)settings.Refresh();
   if(options.YarnBall!=yarn.Visible){
    if(drag.Ball)EndDrag(true);
@@ -196,7 +204,7 @@ class Cat : Overlay {
      if((flags&2)!=0)EndDrag(false);
      if(options.Paws && (flags&4)!=0)QueueAction("right");
      if(options.Paws && (flags&16)!=0)QueueAction("both");
-     if(options.Roll && (flags&0xc00)!=0)QueueAction("wheel"+(-Marshal.ReadInt16(data,header+6)));
+     if(options.Roll && (ModifierKeys&Keys.Control)==0 && (flags&0xc00)!=0)QueueAction("wheel"+(-Marshal.ReadInt16(data,header+6)));
     }
    }finally{Marshal.FreeHGlobal(data);}
   }
@@ -219,13 +227,15 @@ class Cat : Overlay {
   if(!RegisterRawInputDevices(ref d,1,Marshal.SizeOf(d)))throw new Exception("Mouse registration failed");
   RegisterHotKey(Handle,1,0x4003,0x43);
   RegisterHotKey(Handle,2,0x4003,0x59);
+  zoom=new WheelZoom(this,ResizePet);
+  if(!zoom.Installed)tray.ShowBalloonTip(3000,"桌面小猫","滚轮快捷键未能启用，可在设置中调整大小。",ToolTipIcon.Warning);
   pointer.Show();timeBeginPeriod(1);lastTick=Now-.02;
   timer=new System.Threading.Timer(Schedule,null,0,4);
   var info=new ProcessStartInfo(Application.ExecutablePath,"watch "+Process.GetCurrentProcess().Id){UseShellExecute=false,CreateNoWindow=true};
   using(var ready=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,"CatCursorReady"+Process.GetCurrentProcess().Id)){Process.Start(info);guarded=ready.WaitOne(3000);Apply(options);}
  }
  protected override void OnFormClosed(FormClosedEventArgs e){
-  closing=true;drag.Dispose();timer.Dispose();timeEndPeriod(1);renderer.Dispose();if(hidden)ChangeCursor(false);tray.Dispose();yarn.Dispose();pointer.Dispose();base.OnFormClosed(e);
+  closing=true;if(zoom!=null)zoom.Dispose();drag.Dispose();timer.Dispose();timeEndPeriod(1);renderer.Dispose();if(hidden)ChangeCursor(false);tray.Dispose();yarn.Dispose();pointer.Dispose();base.OnFormClosed(e);
  }
  void Schedule(object state){
   if(closing || System.Threading.Interlocked.Exchange(ref scheduled,1)!=0)return;
@@ -253,19 +263,28 @@ class Cat : Overlay {
     yarn.Step(target,drag.Active && drag.Ball,dt);
     if(drag.Ball)target=yarn.Center;
    }
-   if(drag.Active){follow.X=target.X;follow.Y=target.Y;}
+   if(drag.Active||options.WebMotion){follow.X=target.X;follow.Y=target.Y;}
    else follow.Step(mouse,dt,options);
-   var center=new Point((int)Math.Round(follow.X),(int)Math.Round(follow.Y));
-   if(yarn.Visible && !drag.Active && (events.Contains("right")||events.Contains("both")))yarn.Kick(center);
+   var desktop=SystemInformation.VirtualScreen;
+   int scale=options.Scale;
    string command=String.Format(System.Globalization.CultureInfo.InvariantCulture,
-    "{0:F3} {1} {2} {3} {4} {5} coat={6} {7}",now*1000,center.X,center.Y,
-    options.Sit,options.Sleep,options.Shake?1:0,coats[(int)options.Coat],String.Join(" ",events));
+    "{0:F3} {1} {2} {3} {4} {5} {6} {7} {8} {9} {10}",now*1000,
+    (int)Math.Round(follow.X)-desktop.Left,(int)Math.Round(follow.Y)-desktop.Top,
+    desktop.Width,desktop.Height,scale,coats[(int)options.Coat],options.Sit,
+    options.Sleep,options.Shake?1:0,String.Join(" ",events));
    events.Clear();
    await renderer.Render(command);
    if(closing)return;
-   int side=2*(96*options.Scale/100);
+   var origin=renderer.Origin;
+   origin.Offset(desktop.Location);
+   if(yarn.Visible && !drag.Active && renderer.Paw!=0){
+    var hit=renderer.Hit;
+    hit.Offset(desktop.Location);
+    yarn.Kick(hit,renderer.Yaw,renderer.Paw,scale*.0116);
+   }
+   int side=(int)Math.Round(256*scale/100.0);
    Bitmap output=renderer.Image;
-   if(side!=192){
+   if(side!=256){
     if(frame.Width!=side || frame.Height!=side){
      frame.Dispose();frame=new Bitmap(side,side,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
     }
@@ -275,8 +294,7 @@ class Cat : Overlay {
     }
     output=frame;
    }
-   if(drag.Active && !drag.Ball)center=Cursor.Position;
-   PaintAt(output,new Point(center.X-side/2,center.Y-side/2),options.Opacity);
+   PaintAt(output,origin,options.Opacity);
   }catch(Exception error){
    if(!closing){
     if(hidden)ChangeCursor(false);

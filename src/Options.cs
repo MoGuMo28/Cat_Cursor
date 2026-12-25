@@ -20,7 +20,9 @@ public class Options {
  [Category("互动"),DisplayName("晃动鼠标触发动作")] public bool Shake {get;set;}
  [Category("休息"),DisplayName("坐下等待（秒）")] public int Sit {get;set;}
  [Category("休息"),DisplayName("趴下等待（秒，0 关闭）")] public int Sleep {get;set;}
- public Options(){Speed=1050;Lag=115;Scale=100;Opacity=100;Paws=Roll=Shake=true;Sit=1;Sleep=5;}
+ [Category("跟随"),DisplayName("网页跟随模式"),Description("关闭后使用自定义速度和延迟。")] public bool WebMotion {get;set;}
+ [Category("外观"),DisplayName("Ctrl + 滚轮调整大小")] public bool WheelResize {get;set;}
+ public Options(){WebMotion=WheelResize=true;Speed=1050;Lag=115;Scale=100;Opacity=100;Paws=Roll=Shake=true;Sit=1;Sleep=5;}
  static string path=Path.Combine(Application.StartupPath,"settings.xml");
  static XmlSerializer serializer=new XmlSerializer(typeof(Options));
  public void Normalize(){

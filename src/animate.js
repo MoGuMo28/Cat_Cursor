@@ -1,77 +1,66 @@
 'use strict'
 require('./rig.js')
-const {createCanvas} = require('@napi-rs/canvas')
-const tune = CatController.TUNE
-const canvas = createCanvas(192,192)
-const ctx = canvas.getContext('2d')
-const shake = [tune.hard.strokes,tune.soft.strokes]
-let controller, lastX, lastY, lastTime, lastYaw, pawYaw, release, previousState
-let carryingBall=false
-function render(input) {
-  const [ms,px,py,sit,sleep,enableShake,...events] = input.trim().split(' ')
-  const now=Number(ms), x=Number(px)+50000, y=Number(py)+50000
+const {createCanvas}=require('@napi-rs/canvas')
+const tune=CatController.TUNE
+const canvas=createCanvas(256,256)
+const ctx=canvas.getContext('2d')
+const shake=[tune.hard.strokes,tune.soft.strokes]
+let controller,lastX,lastY,lastTime,hit,previousState
+function render(input){
+  const [ms,px,py,width,height,percent,coat,sit,sleep,enableShake,...events]=input.trim().split(' ')
+  const now=+ms,x=+px,y=+py,w=+width,h=+height
+  CatRig.coat=coat
+  CatClips.animal=CatRig.animal
+  const zoom=Number(percent)/100
+  const scale=(Math.min(w,h)<560?1.3:1.16)*(CatRig.ANIMALS[CatRig.animal].scale||1)*zoom
   if(!controller){
-    controller=CatController.create({x,y,scale:.74})
+    controller=CatController.create({x,y,scale})
+    controller.on('hit',event=>{hit=event})
     lastTime=now-16
   }
-  tune.sitAfter=Number(sit)
-  tune.sleepAfter=Number(sleep)||Infinity
+  controller.setBounds(w,h)
+  controller.setScale(scale)
+  tune.sitAfter=+sit
+  tune.sleepAfter=+sleep||Infinity
   tune.hard.strokes=enableShake==='1'?shake[0]:Infinity
   tune.soft.strokes=enableShake==='1'?shake[1]:Infinity
-  if(x!==lastX || y!==lastY)controller.pointerMove(x,y,now)
+  if(x!==lastX||y!==lastY)controller.pointerMove(x,y,now)
   lastX=x
   lastY=y
+  hit=null
   for(const event of events){
-    if(event.startsWith("coat=")){
-      const coat=event.slice(5)
-      if(CatRig.COATS[coat] && CatRig.coat!==coat){
-        CatRig.coat=coat
-        CatClips.animal=CatRig.animal
-        pawYaw=release=undefined
-      }
-      continue
-    }
-    if(event==="grab"){carryingBall=false;controller.grab({height:2,dy:0});continue}
-    if(event==="yarn"){carryingBall=true;controller.grab({height:38,dy:9});continue}
-    if(event==="drop"){controller.drop();continue}
-    if(['left','right','both'].includes(event)){
-      if(lastYaw!==undefined)pawYaw=lastYaw
-      controller.press(event,x,y,now)
-    }else if(event.startsWith('wheel'))controller.scroll(0,Number(event.slice(5)),now)
+    if(event==='grab')controller.grab({height:2,dy:0})
+    else if(event==='yarn')controller.grab({height:22*1.45/scale,dy:9})
+    else if(event==='drop')controller.drop()
+    else if(['left','right','both'].includes(event))controller.press(event,x,y,now)
+    else if(event.startsWith('wheel'))controller.scroll(0,Number(event.slice(5)),now)
     else if(event)controller.trigger(event)
   }
   const v=controller.update(Math.max(.001,(now-lastTime)/1000),now)
   lastTime=now
-  const root=v.pose.root
-  if(v.state.startsWith('paw')){
-    if(pawYaw===undefined)pawYaw=lastYaw
-    if(pawYaw!==undefined)root.yaw=pawYaw
-    release=now
-  }else if(pawYaw!==undefined && release!==undefined){
-    const t=Math.min(1,(now-release)/200)
-    root.yaw=pawYaw+CatPose.wrap(root.yaw-pawYaw)*t*t*(3-2*t)
-    if(t>=1)pawYaw=release=undefined
-  }else pawYaw=undefined
-  lastYaw=root.yaw
-  if(process.argv.includes('--test') && previousState!==v.state)console.error(now,v.state,lastYaw.toFixed(2))
+  if(process.argv.includes('--test')&&previousState!==v.state)console.error(now,v.state)
   previousState=v.state
-  ctx.clearRect(0,0,192,192)
-  const ratio=CatRig.ANIMALS[CatRig.animal].scale || 1
-  let drawX=96,drawY=114
-  if(v.grip){
-    // Project the controller grip onto the real desktop hotspot, not the torso.
-    const weight=v.grip.on?1:v.grip.g
-    drawX+=weight*(v.x-v.grip.x)*ratio
-    drawY+=weight*((v.y-v.grip.y)*ratio-18+(carryingBall?9:0))
-  }
-  CatRig.draw(ctx,v.pose,{x:drawX,y:drawY,scale:.74*ratio})
+  const left=Math.round(v.x-128*zoom),top=Math.round(v.y-128*zoom)
+  ctx.clearRect(0,0,256,256)
+  ctx.save()
+  ctx.scale(1/zoom,1/zoom)
+  ctx.translate(-left,-top)
+  CatRig.draw(ctx,v.pose,{x:v.x,y:v.y,scale:v.scale,view:[0,0,w,h]})
+  ctx.restore()
   const pixels=canvas.data()
   const words=new Uint32Array(pixels.buffer,pixels.byteOffset,pixels.length/4)
   for(let i=0;i<words.length;i++){
     const p=words[i]
     if(p)words[i]=(p&0xff00ff00)|((p&255)<<16)|((p>>>16)&255)
   }
-  return pixels
+  const header=Buffer.alloc(24)
+  header.writeInt32LE(left,0)
+  header.writeInt32LE(top,4)
+  header.writeInt32LE(hit?Math.round(hit.x):-1,8)
+  header.writeInt32LE(hit?Math.round(hit.y):-1,12)
+  header.writeFloatLE(v.pose.root.yaw,16)
+  header.writeInt32LE(hit?({left:1,right:2,both:3}[hit.side]||1):0,20)
+  return Buffer.concat([header,pixels])
 }
 if(require.main===module){
   require('readline').createInterface({input:process.stdin}).on('line',line=>process.stdout.write(render(line)))
