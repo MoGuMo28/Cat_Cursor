@@ -1,0 +1,9 @@
+node_modules/
+sourceBackup/
+*.exe
+*.v?.cs
+settings.xml*
+render-error.txt
+.env*
+*.pem
+*.key

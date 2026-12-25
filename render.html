@@ -1,0 +1,23 @@
+<body><script src="rig.js"></script><script>
+const canvas=document.createElement('canvas')
+canvas.width=16*144
+canvas.height=36*128
+const ctx=canvas.getContext('2d')
+let row=0
+for(const name of ['run','walk','idle','sit','sleep','lieDown','wake','pawLeft','pawRight','pawBoth','roll','spinFall','purr360','stretch','meow','loading']){
+ for(let d=0;d<(['run','walk'].includes(name)?8:1);d++){
+  for(let i=0;i<16;i++){
+   const angle=d*Math.PI/4,clip=CatClips.clips[name]
+   const pose=clip.pose(i/(clip.loop?16:15),angle)
+   pose.root.yaw+=angle
+   ctx.save()
+   ctx.translate(i*144,row*128)
+   ctx.beginPath();ctx.rect(0,0,144,128);ctx.clip()
+   CatRig.draw(ctx,pose,{x:72,y:82,scale:.74})
+   ctx.restore()
+  }
+  row++
+ }
+}
+document.body.textContent=canvas.toDataURL()
+</script>
