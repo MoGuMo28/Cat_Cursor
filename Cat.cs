@@ -63,7 +63,7 @@ class Cat : Overlay {
  }
  void UpdateDrag(Point mouse){
   if(!drag.Down)return;
-  if(drag.Released){EndDrag(false);return;}
+  if(drag.Finished || drag.Released){EndDrag(false);return;}
   if(drag.StartIfReady(mouse,Now))QueueAction(drag.Ball?"yarn":"grab");
  } void ToggleYarn(){
   options.YarnBall=!options.YarnBall;
@@ -190,7 +190,7 @@ class Cat : Overlay {
       Point pt=Cursor.Position;
       bool ball=yarn.Visible && yarn.Hit(pt);
       bool ctrl=(ModifierKeys&Keys.Control)!=0;
-      if(!ctrl)drag.Begin(pt,Now,ball);
+      drag.Begin(pt,ball,yarn.Center);
       if(options.Paws && !ball)QueueAction(ctrl?"right":"left");
      }
      if((flags&2)!=0)EndDrag(false);
@@ -224,7 +224,7 @@ class Cat : Overlay {
   using(var ready=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,"CatCursorReady"+Process.GetCurrentProcess().Id)){Process.Start(info);guarded=ready.WaitOne(3000);Apply(options);}
  }
  protected override void OnFormClosed(FormClosedEventArgs e){
-  closing=true;timer.Dispose();timeEndPeriod(1);renderer.Dispose();if(hidden)ChangeCursor(false);tray.Dispose();yarn.Dispose();pointer.Dispose();base.OnFormClosed(e);
+  closing=true;drag.Dispose();timer.Dispose();timeEndPeriod(1);renderer.Dispose();if(hidden)ChangeCursor(false);tray.Dispose();yarn.Dispose();pointer.Dispose();base.OnFormClosed(e);
  }
  void Schedule(object state){
   if(closing || System.Threading.Interlocked.Exchange(ref scheduled,1)!=0)return;
@@ -246,8 +246,13 @@ class Cat : Overlay {
   try{
    double dt=Math.Min(.05,now-lastTick);lastTick=now;
    UpdateDrag(mouse);
-   if(yarn.Visible)yarn.Step(mouse,drag.Active && drag.Ball,dt);
-   if(drag.Active){follow.X=mouse.X;follow.Y=mouse.Y;}
+   Point target=mouse;
+   if(yarn.Visible){
+    if(drag.Ball)target.Offset(drag.BallOffset);
+    yarn.Step(target,drag.Active && drag.Ball,dt);
+    if(drag.Ball)target=yarn.Center;
+   }
+   if(drag.Active){follow.X=target.X;follow.Y=target.Y;}
    else follow.Step(mouse,dt,options);
    var center=new Point((int)Math.Round(follow.X),(int)Math.Round(follow.Y));
    if(yarn.Visible && !drag.Active && (events.Contains("right")||events.Contains("both")))yarn.Kick(center);
@@ -269,6 +274,7 @@ class Cat : Overlay {
     }
     output=frame;
    }
+   if(drag.Active && !drag.Ball)center=Cursor.Position;
    PaintAt(output,new Point(center.X-side/2,center.Y-side/2),options.Opacity);
   }catch(Exception error){
    if(!closing){

@@ -6,6 +6,7 @@ const canvas = createCanvas(192,192)
 const ctx = canvas.getContext('2d')
 const shake = [tune.hard.strokes,tune.soft.strokes]
 let controller, lastX, lastY, lastTime, lastYaw, pawYaw, release, previousState
+let carryingBall=false
 function render(input) {
   const [ms,px,py,sit,sleep,enableShake,...events] = input.trim().split(' ')
   const now=Number(ms), x=Number(px)+50000, y=Number(py)+50000
@@ -30,8 +31,8 @@ function render(input) {
       }
       continue
     }
-    if(event==="grab"){controller.grab({height:2,dy:0});continue}
-    if(event==="yarn"){controller.grab({height:38,dy:9});continue}
+    if(event==="grab"){carryingBall=false;controller.grab({height:2,dy:0});continue}
+    if(event==="yarn"){carryingBall=true;controller.grab({height:38,dy:9});continue}
     if(event==="drop"){controller.drop();continue}
     if(['left','right','both'].includes(event)){
       if(lastYaw!==undefined)pawYaw=lastYaw
@@ -55,7 +56,15 @@ function render(input) {
   if(process.argv.includes('--test') && previousState!==v.state)console.error(now,v.state,lastYaw.toFixed(2))
   previousState=v.state
   ctx.clearRect(0,0,192,192)
-  CatRig.draw(ctx,v.pose,{x:96,y:114,scale:.74*CatRig.ANIMALS[CatRig.animal].scale})
+  const ratio=CatRig.ANIMALS[CatRig.animal].scale || 1
+  let drawX=96,drawY=114
+  if(v.grip){
+    // Project the controller grip onto the real desktop hotspot, not the torso.
+    const weight=v.grip.on?1:v.grip.g
+    drawX+=weight*(v.x-v.grip.x)*ratio
+    drawY+=weight*((v.y-v.grip.y)*ratio-18+(carryingBall?9:0))
+  }
+  CatRig.draw(ctx,v.pose,{x:drawX,y:drawY,scale:.74*ratio})
   const pixels=canvas.data()
   const words=new Uint32Array(pixels.buffer,pixels.byteOffset,pixels.length/4)
   for(let i=0;i<words.length;i++){
