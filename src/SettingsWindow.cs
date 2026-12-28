@@ -45,13 +45,13 @@ sealed class SettingsWindow:Form {
  LoopStrip pets,motions;
  static readonly string[] captions={"Idle","Walk","Run","Sit","Spin","Rest","Sleep","Wake","Left","Right","Both","Dizzy","Purr","Drag","Call","Roll"};
  void Gallery(bool animals){
-  var strip=new LoopStrip(animals?7:16,animals,()=>animals?pet:motion,k=>{
+  var strip=new LoopStrip(animals?7:16,animals,()=>animals?pet:motion,()=>animals?0:pet,k=>{
    if(animals){pet=k;opt.Coat=(Pet)k;Commit();}
    else if(k==4){ToggleSpin();return;}
    else motion=k;
    SelectAction();
   },(g,k,r)=>{
-   if(animals)g.DrawImage(portraits,new Rectangle(r.X+8,r.Y+8,48,48),128*k,0,128,128,GraphicsUnit.Pixel);
+   if(animals)g.DrawImage(portraits,new Rectangle(r.X+7,r.Y+7,24,24),128*k,0,128,128,GraphicsUnit.Pixel);
    else{
     g.DrawImage(actions,new Rectangle(r.X+8,r.Y+8,62,62),96*k,96*pet,96,96,GraphicsUnit.Pixel);
     TextRenderer.DrawText(g,captions[k],SystemFonts.MessageBoxFont,new Rectangle(r.X,85,r.Width,22),ink,TextFormatFlags.HorizontalCenter);
