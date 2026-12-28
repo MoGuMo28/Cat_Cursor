@@ -12,12 +12,54 @@ sealed class SettingsWindow:Form {
  readonly Clips clips=new Clips();
  readonly Timer tick=new Timer{Interval=33};
  readonly Stopwatch clock=Stopwatch.StartNew();
- readonly Color ink=Color.FromArgb(232,241,255),green=Color.FromArgb(86,224,226),mist=Color.FromArgb(19,31,51);
+ readonly Color ink=Color.FromArgb(29,27,24),green=Color.FromArgb(65,65,65),mist=Color.FromArgb(246,246,243);
  readonly Panel left=new Panel(),right=new Panel();
  readonly PictureBox art=new PictureBox();
  readonly Button[] tabs=new Button[3];
  readonly Label status=new Label();
- ComboBox pet,motion,resource;
+ ComboBox resource;
+ int pet,motion=2;
+ static readonly Bitmap portraits=new Bitmap(typeof(SettingsWindow).Assembly.GetManifestResourceStream("pets.png"));
+ static readonly Bitmap actions=new Bitmap(typeof(SettingsWindow).Assembly.GetManifestResourceStream("actions.png"));
+ readonly Button[] tiles=new Button[23];
+ readonly Color amber=Color.FromArgb(233,181,58);
+ void Gallery(bool animals){
+  for(int i=0;i<(animals?7:16);i++){
+   int k=i;
+   string title=animals?QuickMenu.Pets[i]:Clips.Names[i];
+   var b=new Button{AccessibleName=title,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,BackColor=mist};
+   tiles[animals?i:i+7]=b;
+   b.FlatAppearance.BorderSize=0;
+   b.FlatAppearance.MouseOverBackColor=mist;
+   b.SetBounds(animals?24+i*74:23+i%8*65,animals?54:441+i/8*84,animals?69:62,animals?72:80);
+   hints.SetToolTip(b,title);
+   b.Paint+=(sender,e)=>{
+    var g=e.Graphics;g.Clear(mist);
+    bool active=k==(animals?pet:motion);
+    g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+    using(var path=new System.Drawing.Drawing2D.GraphicsPath()){
+     int x=b.Width-26,y=b.Height-26;
+     path.AddArc(2,2,24,24,180,90);path.AddArc(x,2,24,24,270,90);
+     path.AddArc(x,y,24,24,0,90);path.AddArc(2,y,24,24,90,90);path.CloseFigure();
+     g.FillPath(active?Brushes.Cornsilk:Brushes.White,path);
+     if(active||b.ClientRectangle.Contains(b.PointToClient(Cursor.Position))||b.Focused)
+      using(var pen=new Pen(amber,2))g.DrawPath(pen,path);
+    }
+    if(animals)g.DrawImage(portraits,new Rectangle(7,7,56,56),128*k,0,128,128,GraphicsUnit.Pixel);
+    else{
+     g.DrawImage(actions,new Rectangle(4,2,54,54),96*k,96*pet,96,96,GraphicsUnit.Pixel);
+     string caption=new[]{"Idle","Walk","Run","Sit","Spin","Rest","Sleep","Wake","Left","Right","Both","Dizzy","Purr","Drag","Call","Roll"}[k];
+     TextRenderer.DrawText(g,caption,SystemFonts.MessageBoxFont,new Rectangle(0,53,b.Width,20),ink,TextFormatFlags.HorizontalCenter);
+    }
+   };
+   b.Click+=(sender,e)=>{
+    if(animals){pet=k;opt.Coat=(Pet)k;Commit();}
+    else motion=k;
+    SelectAction();
+   };
+   left.Controls.Add(b);
+  }
+ }
  Button pause;
  bool busy,paused,syncing;
  int page,angle;
@@ -28,11 +70,11 @@ sealed class SettingsWindow:Form {
   l.SetBounds(x,y,w,h);p.Controls.Add(l);return l;
  }
  Button Btn(Control p,string text,int x,int y,int w,Action click,bool primary=false){
-  var b=new Button{Text=text,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,ForeColor=primary?mist:green,BackColor=primary?green:Color.FromArgb(40,58,81)};
-  if(text.Length==1){b.Font=new Font("Segoe MDL2 Assets",12);b.AccessibleName=x==131?"Play or pause":y==452?"Rotate":x==28?"Previous":"Next";hints.SetToolTip(b,b.AccessibleName);}b.FlatAppearance.BorderSize=0;b.SetBounds(x,y,w,36);b.Click+=(s,e)=>click();p.Controls.Add(b);return b;
+  var b=new Button{Text=text,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,ForeColor=ink,BackColor=primary?amber:Color.FromArgb(255,255,255)};
+  if(text.Length==1){b.Font=new Font("Segoe MDL2 Assets",12);b.AccessibleName=x==145?"Play or pause":x==201?"Rotate":x==56?"Previous":"Next";hints.SetToolTip(b,b.AccessibleName);}b.FlatAppearance.BorderColor=Color.Gainsboro;b.FlatAppearance.BorderSize=p==right?1:0;b.SetBounds(x,y,w,36);b.Click+=(s,e)=>click();p.Controls.Add(b);return b;
  }
  ComboBox Pick(Control p,string[] items,int index,int x,int y,int w,Action<int> change){
-  var c=new ComboBox{BackColor=Color.FromArgb(40,58,81),ForeColor=ink,DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat};
+  var c=new ComboBox{BackColor=Color.FromArgb(255,255,255),ForeColor=ink,DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat};
   c.DrawMode=DrawMode.OwnerDrawFixed;c.ItemHeight=22;
   c.DrawItem+=(s,e)=>{
    if(e.Index<0)return;
@@ -48,13 +90,21 @@ sealed class SettingsWindow:Form {
   n.SetBounds(x,y,78,30);n.ValueChanged+=(s,e)=>{if(!syncing)change((int)n.Value);};p.Controls.Add(n);return n;
  }
  void Check(string text,int y,bool state,Action<bool> change){
-  var box=new CheckBox{Checked=state,Text=text,ForeColor=ink,FlatStyle=FlatStyle.Standard};
+  var box=new CheckBox{Checked=state,Text=text,ForeColor=ink,Appearance=Appearance.Button,TextAlign=ContentAlignment.MiddleLeft,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand};
+  box.FlatAppearance.BorderSize=0;box.FlatAppearance.CheckedBackColor=Color.White;box.FlatAppearance.MouseOverBackColor=mist;
+  box.Paint+=(s,e)=>{
+   var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+   using(var fill=new SolidBrush(box.Checked?amber:Color.LightGray)){
+    g.FillEllipse(fill,338,5,22,22);g.FillRectangle(fill,349,5,21,22);g.FillEllipse(fill,359,5,22,22);
+    g.FillEllipse(Brushes.White,box.Checked?362:341,8,16,16);
+   }
+  };
   box.SetBounds(0,y,383,32);box.CheckedChanged+=(s,e)=>{change(box.Checked);Commit();};right.Controls.Add(box);
  }
  void Commit(){opt.Normalize();save(opt);}
  void Slider(string text,int y,int min,int max,int value,Action<int> change){
   LabelAt(right,text,0,y,260,28,11,true);
-  var bar=new TrackBar{Minimum=min,Maximum=max,Value=value,TickStyle=TickStyle.None,AutoSize=false,BackColor=Color.FromArgb(13,23,39)};
+  var bar=new TrackBar{Minimum=min,Maximum=max,Value=value,TickStyle=TickStyle.None,AutoSize=false,BackColor=Color.FromArgb(255,255,255)};
   bar.SetBounds(0,y+36,388,34);right.Controls.Add(bar);
   var amount=Number(right,297,y,min,max,value,v=>bar.Value=v);
   bar.ValueChanged+=(s,e)=>{amount.Value=bar.Value;change(bar.Value);if(!syncing)Commit();};
@@ -65,7 +115,7 @@ sealed class SettingsWindow:Form {
  ComboBox pointer;
  public void Sync(){
   syncing=true;
-  if(pet.SelectedIndex!=(int)opt.Coat){pet.SelectedIndex=(int)opt.Coat;SelectAction();}
+  if(pet!=(int)opt.Coat){pet=(int)opt.Coat;SelectAction();}
   if(page==0 && sizeBar!=null){sizeBar.Value=opt.Scale;sizeNumber.Value=opt.Scale;pointer.SelectedIndex=(int)opt.Pointer;}
   if(page==1 && !right.ContainsFocus)ShowPage(1);
   syncing=false;
@@ -73,34 +123,37 @@ sealed class SettingsWindow:Form {
  public SettingsWindow(Options o,Action<Options> apply){
   opt=o;save=apply;Text="Cat Cursor   /   Settings";Font=new Font("Segoe UI",10);
   FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
-  ClientSize=new Size(820,560);BackColor=Color.FromArgb(13,23,39);
-  left.SetBounds(0,0,360,560);left.BackColor=mist;Controls.Add(left);
-  LabelAt(left,"Preview",28,20,185,44,17,true);
-  pet=Pick(left,QuickMenu.Pets,(int)o.Coat,221,29,110,i=>{opt.Coat=(Pet)i;Commit();SelectAction();});
-  art.SetBounds(28,75,304,260);art.SizeMode=PictureBoxSizeMode.Zoom;left.Controls.Add(art);
-  motion=Pick(left,Clips.Names,2,28,354,304,i=>SelectAction());
-  Btn(left,"",28,402,92,()=>Cycle(-1));
-  pause=Btn(left,"",131,402,98,()=>{paused=!paused;pause.Text=paused?"":"";},true);
-  Btn(left,"",240,402,92,()=>Cycle(1));
-  Btn(left,"",28,452,92,()=>{angle=(angle+1)%8;paused=false;pause.Text="";});
-  Btn(left,"Try on desktop",131,452,201,()=>{if(Trial!=null)Trial(motion.SelectedIndex,candidate);});
-  status.SetBounds(28,500,305,40);status.ForeColor=green;status.AutoEllipsis=true;left.Controls.Add(status);
+  ClientSize=new Size(1000,640);BackColor=Color.White;
+  left.SetBounds(0,0,560,640);left.BackColor=mist;Controls.Add(left);
+  pet=(int)o.Coat;
+  LabelAt(left,"Pets",25,10,200,40,16,true);
+  Gallery(true);
+  art.SetBounds(148,127,264,230);art.SizeMode=PictureBoxSizeMode.Zoom;left.Controls.Add(art);
+  Btn(left,"",56,221,44,()=>Cycle(-1));
+  pause=Btn(left,"",145,354,48,()=>{paused=!paused;pause.Text=paused?"":"";},true);
+  Btn(left,"",460,221,44,()=>Cycle(1));
+  Btn(left,"",201,354,48,()=>{angle=(angle+1)%8;paused=false;pause.Text="";});
+  Btn(left,"Try on desktop",257,354,158,()=>{if(Trial!=null)Trial(motion,candidate);});
+  LabelAt(left,"Animations",25,397,190,40,16,true);
+  status.SetBounds(219,404,314,30);status.TextAlign=ContentAlignment.MiddleRight;status.ForeColor=green;status.AutoEllipsis=true;left.Controls.Add(status);
+  Gallery(false);
   string[] names={"Appearance","Actions","Library"};
-  for(int i=0;i<3;i++){int n=i;tabs[i]=Btn(this,names[i],391+134*i,29,124,()=>ShowPage(n));}
-  right.SetBounds(392,90,404,452);right.AutoScroll=true;Controls.Add(right);
+  for(int i=0;i<3;i++){int n=i;tabs[i]=Btn(this,names[i],583+134*i,36,124,()=>ShowPage(n));}
+  right.SetBounds(586,114,404,452);right.AutoScroll=true;Controls.Add(right);
   SelectAction();ShowPage(0);
   tick.Tick+=(s,e)=>Preview();tick.Start();
   FormClosed+=(s,e)=>{tick.Dispose();hints.Dispose();art.Image=null;clips.Dispose();preview.Dispose();};
  }
  public Action<int,string> Trial;
- void Cycle(int step){motion.SelectedIndex=(motion.SelectedIndex+step+16)%16;SelectAction();}
+ void Cycle(int step){motion=(motion+step+16)%16;SelectAction();}
  void SelectAction(){
-  candidate=opt.Slots[Clips.Slot(opt,motion.SelectedIndex)];Restart();
+  foreach(var tile in tiles)tile.Invalidate();
+  candidate=opt.Slots[Clips.Slot(opt,motion)];Restart();
   if(page==2)ShowPage(2);
  }
  void Restart(){
   art.Image=null;clips.Dispose();elapsed=0;paused=false;pause.Text="";last=clock.Elapsed.TotalMilliseconds;
-  status.Text=String.IsNullOrEmpty(candidate)?"Default  ·  "+Clips.Names[motion.SelectedIndex]:Path.GetFileNameWithoutExtension(candidate);
+  status.Text=String.IsNullOrEmpty(candidate)?QuickMenu.Pets[pet]+"  /  "+Clips.Names[motion]:Path.GetFileNameWithoutExtension(candidate);
  }
  async void Preview(){
   double now=clock.Elapsed.TotalMilliseconds,dt=now-last;last=now;
@@ -112,7 +165,7 @@ sealed class SettingsWindow:Form {
    var custom=clips.Frame(candidate,elapsed);
    if(custom!=null){art.Image=custom;return;}
    if(!String.IsNullOrEmpty(candidate))status.Text="Unavailable · Showing default";
-   string cmd=String.Format(System.Globalization.CultureInfo.InvariantCulture,"{0:F2} 128 128 600 600 100 {1} 1 5 1 preview={2}={3}",elapsed,Clips.Coats[(int)opt.Coat],Clips.Keys[motion.SelectedIndex],angle*Math.PI/4);
+   string cmd=String.Format(System.Globalization.CultureInfo.InvariantCulture,"{0:F2} 128 128 600 600 100 {1} 1 5 1 preview={2}={3}",elapsed,Clips.Coats[(int)opt.Coat],Clips.Keys[motion],angle*Math.PI/4);
    await preview.Render(cmd);
    if(!IsDisposed){art.Image=preview.Image;art.Invalidate();}
   }catch(Exception){if(!IsDisposed){tick.Stop();status.Text="Reopen Settings to retry";}}
@@ -120,7 +173,7 @@ sealed class SettingsWindow:Form {
  }
  void ShowPage(int index){
   page=index;
-  for(int i=0;i<3;i++){tabs[i].BackColor=i==index?green:mist;tabs[i].ForeColor=i==index?mist:green;}
+  for(int i=0;i<3;i++){tabs[i].BackColor=i==index?amber:mist;tabs[i].ForeColor=ink;}
   right.SuspendLayout();
   while(right.Controls.Count>0)right.Controls[0].Dispose();
   right.AutoScrollPosition=Point.Empty;
@@ -153,8 +206,8 @@ sealed class SettingsWindow:Form {
   right.ResumeLayout();
  }
  void Library(){
-  int slot=Clips.Slot(opt,motion.SelectedIndex);
-  LabelAt(right,QuickMenu.Pets[(int)opt.Coat]+"  /  "+motion.Text,0,0,380,40,15,true);
+  int slot=Clips.Slot(opt,motion);
+  LabelAt(right,QuickMenu.Pets[(int)opt.Coat]+"  /  "+Clips.Names[motion],0,0,380,40,15,true);
   var ids=Directory.Exists(Clips.Root)?Directory.GetFiles(Clips.Root,"*.pet").Select(f=>Path.GetFileName(f)).OrderBy(f=>f).ToList():new System.Collections.Generic.List<string>();
   ids.Insert(0,null);
   resource=Pick(right,ids.Select(f=>f==null?"Default":Path.GetFileNameWithoutExtension(f)).ToArray(),Math.Max(0,ids.IndexOf(candidate)),0,57,385,i=>{candidate=ids[i];Restart();});

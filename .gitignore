@@ -8,3 +8,4 @@ render-error.txt
 *.pem
 *.key
 library/
+assets/actions.png
