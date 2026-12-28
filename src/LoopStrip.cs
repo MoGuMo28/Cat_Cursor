@@ -26,7 +26,8 @@ sealed class SoftButton : Button {
 
 // Keep a continuous offset so crossing the last item never jumps the pointer.
 sealed class LoopStrip:Control {
- const int Pitch=88;
+ readonly int Pitch;
+ readonly int diameter;
  readonly int count;
  readonly Func<int> selected;
  readonly Action<int> choose;
@@ -36,7 +37,8 @@ sealed class LoopStrip:Control {
  int anchor;
  double start;
  bool pressed,dragged;
- public LoopStrip(int length,Func<int> current,Action<int> pick,Action<Graphics,int,Rectangle> draw){
+ public LoopStrip(int length,bool compact,Func<int> current,Action<int> pick,Action<Graphics,int,Rectangle> draw){
+  Pitch=compact?80:88;diameter=compact?64:78;
   count=length;selected=current;choose=pick;paintItem=draw;
   DoubleBuffered=true;Cursor=Cursors.Hand;TabStop=true;
   offset=target=selected()*Pitch;
@@ -87,7 +89,7 @@ sealed class LoopStrip:Control {
   for(int j=center-4;j<=center+4;j++){
    int x=(int)Math.Round(Width/2.0+j*Pitch-offset),k=Wrap(j);
    if(x<-42||x>Width+42)continue;
-   var rect=new Rectangle(x-39,3,78,78);
+   var rect=new Rectangle(x-diameter/2,42-diameter/2,diameter,diameter);
    bool on=k==selected();
    g.FillEllipse(on?Brushes.Cornsilk:Brushes.White,rect);
    if(on)using(var pen=new Pen(Color.FromArgb(233,181,58),2))g.DrawEllipse(pen,rect);
