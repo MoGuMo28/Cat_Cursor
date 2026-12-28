@@ -86,8 +86,16 @@ sealed class SettingsWindow:Form {
   c.SelectionChangeCommitted+=(s,e)=>change(c.SelectedIndex);p.Controls.Add(c);return c;
  }
  NumericUpDown Number(Control p,int x,int y,int min,int max,int value,Action<int> change){
-  var n=new NumericUpDown{BackColor=mist,ForeColor=ink,Minimum=min,Maximum=max,Value=value,BorderStyle=BorderStyle.FixedSingle};
-  n.SetBounds(x,y,78,30);n.ValueChanged+=(s,e)=>{if(!syncing)change((int)n.Value);};p.Controls.Add(n);return n;
+  var n=new NumericUpDown{BackColor=mist,ForeColor=ink,Minimum=min,Maximum=max,Value=value,TextAlign=HorizontalAlignment.Center,BorderStyle=BorderStyle.None};
+  n.SetBounds(x+20,y+5,56,24);
+  n.Controls[0].Visible=false;
+  foreach(int increment in new[]{-1,1}){
+   int step=increment;
+   var key=new Button{FlatStyle=FlatStyle.Flat,BackColor=mist,ForeColor=ink,Text=step<0?"−":"+",Cursor=Cursors.Hand};
+   key.FlatAppearance.BorderSize=0;key.SetBounds(x+(step<0?0:60),y,20,28);
+   key.Click+=(s,e)=>{if(step<0)n.DownButton();else n.UpButton();};p.Controls.Add(key);
+  }
+  n.ValueChanged+=(s,e)=>{if(!syncing)change((int)n.Value);};p.Controls.Add(n);n.SendToBack();return n;
  }
  void Check(string text,int y,bool state,Action<bool> change){
   var box=new CheckBox{Checked=state,Text=text,ForeColor=ink,Appearance=Appearance.Button,TextAlign=ContentAlignment.MiddleLeft,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand};
@@ -104,13 +112,13 @@ sealed class SettingsWindow:Form {
  void Commit(){opt.Normalize();save(opt);}
  void Slider(string text,int y,int min,int max,int value,Action<int> change){
   LabelAt(right,text,0,y,260,28,11,true);
-  var bar=new TrackBar{Minimum=min,Maximum=max,Value=value,TickStyle=TickStyle.None,AutoSize=false,BackColor=Color.FromArgb(255,255,255)};
+  var bar=new RangeSlider{Minimum=min,Maximum=max,Value=value,ForeColor=amber,AccessibleName=text,BackColor=Color.FromArgb(255,255,255)};
   bar.SetBounds(0,y+36,388,34);right.Controls.Add(bar);
   var amount=Number(right,297,y,min,max,value,v=>bar.Value=v);
   bar.ValueChanged+=(s,e)=>{amount.Value=bar.Value;change(bar.Value);if(!syncing)Commit();};
   if(min==40){sizeBar=bar;sizeNumber=amount;}
  }
- TrackBar sizeBar;
+ RangeSlider sizeBar;
  NumericUpDown sizeNumber;
  ComboBox pointer;
  public void Sync(){
@@ -120,13 +128,46 @@ sealed class SettingsWindow:Form {
   if(page==1 && !right.ContainsFocus)ShowPage(1);
   syncing=false;
  }
+ bool expanded;
+ Button sidebar;
+ void Sidebar(bool show){
+  SuspendLayout();
+  expanded=show;
+  right.Visible=show;
+  foreach(var tab in tabs)tab.Visible=show;
+  int width=show?1000:560;
+  var area=Screen.FromControl(this).WorkingArea;
+  int x=Math.Max(area.Left,Math.Min(Left,area.Right-width));
+  SetBounds(x,Top,width,640);
+  sidebar.BackColor=show?amber:Color.White;
+  hints.SetToolTip(sidebar,show?"Hide sidebar":"Show sidebar");
+  ResumeLayout();
+ }
+ Button WindowKey(int x,string name,string icon,Action click){
+  var b=new Button{Text=icon,AccessibleName=name,Cursor=Cursors.Hand,BackColor=mist,ForeColor=ink,
+   Font=new Font("Segoe MDL2 Assets",11),FlatStyle=FlatStyle.Flat};
+  b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=Color.White;
+  b.SetBounds(x,14,34,30);b.Click+=(s,e)=>click();hints.SetToolTip(b,name);left.Controls.Add(b);return b;
+ }
  public SettingsWindow(Options o,Action<Options> apply){
   opt=o;save=apply;Text="Cat Cursor   /   Settings";Font=new Font("Segoe UI",10);
-  FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
-  ClientSize=new Size(1000,640);BackColor=Color.White;
+  FormBorderStyle=FormBorderStyle.None;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
+  ClientSize=new Size(560,640);BackColor=Color.White;
   left.SetBounds(0,0,560,640);left.BackColor=mist;Controls.Add(left);
   pet=(int)o.Coat;
-  LabelAt(left,"Pets",25,10,200,40,16,true);
+  Chrome.Round(this);Chrome.Drag(this,left);
+  Chrome.Drag(this,LabelAt(left,"Pets",25,10,200,40,16,true));
+  sidebar=WindowKey(420,"Toggle sidebar","\uE700",()=>Sidebar(!expanded));
+  sidebar.Text="";
+  sidebar.Paint+=(s,e)=>{
+   using(var pen=new Pen(ink,1.5f)){
+    e.Graphics.DrawRectangle(pen,8,8,18,14);
+    e.Graphics.DrawLine(pen,20,8,20,22);
+   }
+  };
+  WindowKey(462,"Minimize","\uE921",()=>WindowState=FormWindowState.Minimized);
+  WindowKey(504,"Close","\uE8BB",Close);
+  KeyPreview=true;KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape){if(expanded)Sidebar(false);else Close();}};
   Gallery(true);
   art.SetBounds(148,127,264,230);art.SizeMode=PictureBoxSizeMode.Zoom;left.Controls.Add(art);
   Btn(left,"",56,221,44,()=>Cycle(-1));
@@ -140,7 +181,7 @@ sealed class SettingsWindow:Form {
   string[] names={"Appearance","Actions","Library"};
   for(int i=0;i<3;i++){int n=i;tabs[i]=Btn(this,names[i],583+134*i,36,124,()=>ShowPage(n));}
   right.SetBounds(586,114,404,452);right.AutoScroll=true;Controls.Add(right);
-  SelectAction();ShowPage(0);
+  SelectAction();ShowPage(0);Sidebar(false);
   tick.Tick+=(s,e)=>Preview();tick.Start();
   FormClosed+=(s,e)=>{tick.Dispose();hints.Dispose();art.Image=null;clips.Dispose();preview.Dispose();};
  }
