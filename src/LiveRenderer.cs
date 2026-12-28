@@ -17,10 +17,11 @@ sealed class LiveRenderer:IDisposable {
  public int Motion {get{return BitConverter.ToInt32(pixels,24);}}
  public int Paw {get{return BitConverter.ToInt32(pixels,20);}}
  public LiveRenderer(){
-  var launch=new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"nodejs","node.exe"),"src/animate.js"){
+  var launch=new ProcessStartInfo(Portable.Node,"src/animate.js"){
    WorkingDirectory=Application.StartupPath,UseShellExecute=false,CreateNoWindow=true,
    RedirectStandardInput=true,RedirectStandardOutput=true
   };
+  launch.EnvironmentVariables["NODE_PATH"]=Path.Combine(Portable.Root,"node_modules");
   worker=Process.Start(launch);
  }
  public async Task Render(string command){

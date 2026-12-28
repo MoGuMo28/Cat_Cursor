@@ -6,6 +6,7 @@ const canvas=createCanvas(256,256)
 const ctx=canvas.getContext('2d')
 const shake=[tune.hard.strokes,tune.soft.strokes]
 let controller,lastX,lastY,lastTime,hit,previousState,gesture,called,pawHit
+let raised=0
 function render(input){
   const [ms,px,py,width,height,percent,coat,sit,sleep,enableShake,...events]=input.trim().split(' ')
   const now=+ms,x=+px,y=+py,w=+width,h=+height
@@ -98,6 +99,14 @@ function render(input){
     const p=words[i]
     if(p)words[i]=(p&0xff00ff00)|((p&255)<<16)|((p>>>16)&255)
   }
+  // Use the rendered foot height, including gait blends and pet-specific poses.
+  let step=false
+  if(v.state!=='walk')raised=0
+  else for(const [leg,bit] of [['legFL',1],['legFR',2]]){
+    const h=v.pose[leg].y
+    if(h>2)raised|=bit
+    if(h<.8 && (raised&bit)){step=true;raised&=~bit}
+  }
   const header=Buffer.alloc(28)
   header.writeInt32LE(left,0)
   header.writeInt32LE(top,4)
@@ -105,7 +114,7 @@ function render(input){
   header.writeInt32LE(hit?Math.round(hit.y):-1,12)
   header.writeFloatLE(v.pose.root.yaw,16)
   header.writeInt32LE(hit?({left:1,right:2,both:3}[hit.side]||1):0,20)
-  header.writeInt32LE(CatClips.names.indexOf(v.state)|(replay?256:0),24)
+  header.writeInt32LE(CatClips.names.indexOf(v.state)|(replay?256:0)|(step?512:0),24)
   return Buffer.concat([header,pixels])
 }
 if(require.main===module){

@@ -23,7 +23,7 @@ sealed class SettingsWindow:Form {
  }
  volatile bool stopped;
  double due;
- long loop=-1;
+ double lastSoundTime;
  static readonly int[] periods={4000,720,440,4000,3200,2100,3600,2800,420,420,520,3600,2600,2800,1100,640};
  void Schedule(object ignored){
   if(stopped)return;
@@ -228,8 +228,11 @@ sealed class SettingsWindow:Form {
   if(page==2)ShowPage(2);
  }
  void Restart(){
-  art.Image=null;ClearFrames();clips.Dispose();elapsed=0;paused=false;revision++;loop=-1;SoundFx.StopPreview();pause.Invalidate();last=clock.Elapsed.TotalMilliseconds;
+  art.Image=null;ClearFrames();clips.Dispose();elapsed=0;paused=false;revision++;lastSoundTime=0;SoundFx.StopPreview();pause.Invalidate();last=clock.Elapsed.TotalMilliseconds;
   status.Text=String.IsNullOrEmpty(candidate)?QuickMenu.Pets[pet]+"  /  "+Clips.Names[motion]:Path.GetFileNameWithoutExtension(candidate);
+ }
+ bool Crossed(double cycle,double phase){
+  return Math.Floor(cycle-phase)>Math.Floor(lastSoundTime-phase);
  }
  async void Preview(){
   double now=clock.Elapsed.TotalSeconds;
@@ -243,22 +246,26 @@ sealed class SettingsWindow:Form {
   busy=true;
   try{
    var custom=clips.Frame(candidate,elapsed);
-   long cycle=(long)(elapsed/(custom==null?periods[motion]:clips.Duration));
-   if(loop!=cycle){loop=cycle;SoundFx.Play(pet,motion,true);}
+   double cycle=elapsed/(custom==null?periods[motion]:clips.Duration);
+   if(motion>=8 && motion<=10 && Crossed(cycle,.4))SoundFx.Play(pet,motion,true);
+   if(motion==1 && custom!=null && (Crossed(cycle,.25)||Crossed(cycle,.75)))SoundFx.Play(pet,1,true);
+   lastSoundTime=cycle;
    if(custom!=null){if(art.Image!=custom)art.Image=custom;return;}
    if(!String.IsNullOrEmpty(candidate))status.Text="Unavailable · Showing default";
    // Cache only short loops, bounded to 16 MiB. Long clips stay time-driven.
    int count=(int)Math.Ceiling(periods[motion]*fps/1000.0);
    int slot=(int)((elapsed%periods[motion])*count/periods[motion]);
    if(cache!=null && cache.Length!=count){art.Image=null;ClearFrames();}
-   if(count<=64){
+   if(count<=64 && motion!=1){
     if(cache==null)cache=new Bitmap[count];
     if(cache[slot]!=null){art.Image=cache[slot];return;}
    }
    double phaseTime=cache==null?elapsed:(slot+.5)*periods[motion]/count;
    string cmd=String.Format(System.Globalization.CultureInfo.InvariantCulture,"{0:F2} 128 128 600 600 100 {1} 1 5 1 preview={2}={3}",phaseTime,Clips.Coats[(int)opt.Coat],Clips.Keys[motion],angle*Math.PI/4);
    await preview.Render(cmd);
-   if(!stopped&&!paused&&version==revision){if(cache!=null)art.Image=cache[slot]=(Bitmap)preview.Image.Clone();
+   if(!stopped&&!paused&&version==revision){
+    if(motion==1 && (preview.Motion&512)!=0)SoundFx.Play(pet,1,true);
+    if(cache!=null)art.Image=cache[slot]=(Bitmap)preview.Image.Clone();
     else if(art.Image!=preview.Image)art.Image=preview.Image;else art.Invalidate();}
   }catch(Exception){if(!stopped){stopped=true;status.Text="Reopen Settings to retry";}}
   finally{busy=false;Wake();}

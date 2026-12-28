@@ -2,7 +2,13 @@
 
 Windows 桌面跟随小猫。右键托盘图标，选择 Settings 调整速度、外观及互动。Ctrl + Alt + C 切换系统光标，退出后恢复。
 
-## 构建
+## 直接运行（Windows x64）
+
+[下载 ZIP](https://github.com/MoGuMo28/Cat_Cursor/archive/refs/heads/main.zip) 并完整解压，或使用 Git 克隆仓库。双击根目录的 **CatCursor.exe** 即可，无需安装 Node.js、运行 npm 或编译。需要 .NET Framework 4.8。请放在可写目录，保留 assets 和 src，不要直接在压缩包里启动。
+
+首次启动自动校验并解压随附的 Node.js 24.14.1 和 @napi-rs/canvas 0.1.80 到 .runtime，之后可离线启动。请保留所有 runtime-win-x64.zip 分卷。退出后可删除 .runtime，下次会自动重建。第三方许可在解压后的 NODE-LICENSE.txt 和 node_modules/@napi-rs/canvas/LICENSE。
+
+## 从源码构建（仅开发时需要）
 
 使用 Windows x64、.NET Framework 4.8 和安装在默认位置的 Node.js 24 x64。在项目目录的 PowerShell 中运行：
 
@@ -10,7 +16,7 @@ Windows 桌面跟随小猫。右键托盘图标，选择 Settings 调整速度�
     .\build.ps1
     .\CatCursor.exe
 
-源码在 src 目录，托盘图标在 assets 目录。运行时需要保留 src/animate.js、src/rig.js 和 node_modules。首次运行自动生成 settings.xml。
+源码在 src 目录，托盘图标在 assets 目录。运行时需要保留 src/animate.js、src/rig.js 和 assets 中的运行包。首次运行自动生成 settings.xml。
 
 动画控制器和小猫图形来源于 [Cat cursor](https://cat-cursor-xi.vercel.app/)，作者 [bitan_builds](https://x.com/bitan_builds)。第三方素材与代码的再发布许可尚未确认。
 
@@ -32,6 +38,6 @@ Windows 桌面跟随小猫。右键托盘图标，选择 Settings 调整速度�
 
 桌面和资源管理器中的文件项按下后移动超过 4 像素可触发拖动动画，松开结束。
 
-预览和桌面按各自屏幕的刷新率调度。在 Appearance 中设置 FPS limit，0 表示自动。静止后的待机、坐下和睡眠会降至最高 30 FPS。Actions 中的 Sound volume 调整宠物音量，0 为静音。预览循环每轮播放音效。
+预览和桌面按各自屏幕的刷新率调度。在 Appearance 中设置 FPS limit，0 表示自动。静止后的待机、坐下和睡眠会降至最高 30 FPS。Actions 中的 Sound volume 调整宠物音量，0 为静音。只有走路落脚和拍爪命中时发声，跑步及其他动作静音。
 
 快速摇动触发 Dizzy，轻柔摇动触发 Purr。在设置窗口点击 Spin 或按 L 可旋转 4 秒，再次触发可停止。系统忙碌光标也会触发 Spin，音量键对应 Call，系统原有按键功能保留。

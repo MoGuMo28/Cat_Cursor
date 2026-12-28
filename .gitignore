@@ -9,3 +9,5 @@ render-error.txt
 *.key
 library/
 assets/actions.png
+.runtime/
+!/CatCursor.exe

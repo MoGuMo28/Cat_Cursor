@@ -307,8 +307,12 @@ class Cat : Overlay {
    int motion=renderer.Motion;
    int action=motion&255;
    bool replay=(motion&256)!=0;
+   if(settings==null || settings.IsDisposed || !settings.ContainsFocus){
+    if(renderer.Paw!=0)SoundFx.Play((int)options.Coat,7+renderer.Paw,false);
+    else if((motion&512)!=0)SoundFx.Play((int)options.Coat,1,false);
+   }
    if(action<16 && (action!=previousAction || replay)){
-    if(settings==null || settings.IsDisposed || !settings.ContainsFocus)SoundFx.Play((int)options.Coat,action,false);
+
     if(replay && action==previousAction)custom.Dispose();
    }
    previousAction=action;
@@ -362,6 +366,8 @@ class Cat : Overlay {
   using(var guard=new System.Threading.Mutex(true,"CatCursorDesktop",out fresh)){
    if(!fresh)return;
    SetProcessDPIAware();
+   try{Portable.Prepare();}
+   catch(Exception ex){MessageBox.Show("Extract the entire Cat Cursor folder to a writable location.\n\n"+ex.Message,"Cat Cursor",MessageBoxButtons.OK,MessageBoxIcon.Error);return;}
    try{Application.Run(new Cat());}finally{Restore();}
   }
  }
