@@ -248,7 +248,8 @@ sealed class SettingsWindow:Form {
    var custom=clips.Frame(candidate,elapsed);
    double cycle=elapsed/(custom==null?periods[motion]:clips.Duration);
    if(motion>=8 && motion<=10 && Crossed(cycle,.4))SoundFx.Play(pet,motion,true);
-   if(motion==1 && custom!=null && (Crossed(cycle,.25)||Crossed(cycle,.75)))SoundFx.Play(pet,1,true);
+   if(custom!=null && motion==1 && (Crossed(cycle,.25)||Crossed(cycle,.75)))SoundFx.Play(pet,1,true);
+   if(custom!=null && motion==2 && (Crossed(cycle,.42)||Crossed(cycle,.98)))SoundFx.Play(pet,2,true);
    lastSoundTime=cycle;
    if(custom!=null){if(art.Image!=custom)art.Image=custom;return;}
    if(!String.IsNullOrEmpty(candidate))status.Text="Unavailable · Showing default";
@@ -256,7 +257,7 @@ sealed class SettingsWindow:Form {
    int count=(int)Math.Ceiling(periods[motion]*fps/1000.0);
    int slot=(int)((elapsed%periods[motion])*count/periods[motion]);
    if(cache!=null && cache.Length!=count){art.Image=null;ClearFrames();}
-   if(count<=64 && motion!=1){
+   if(count<=64 && motion!=1 && motion!=2){
     if(cache==null)cache=new Bitmap[count];
     if(cache[slot]!=null){art.Image=cache[slot];return;}
    }
@@ -264,7 +265,7 @@ sealed class SettingsWindow:Form {
    string cmd=String.Format(System.Globalization.CultureInfo.InvariantCulture,"{0:F2} 128 128 600 600 100 {1} 1 5 1 preview={2}={3}",phaseTime,Clips.Coats[(int)opt.Coat],Clips.Keys[motion],angle*Math.PI/4);
    await preview.Render(cmd);
    if(!stopped&&!paused&&version==revision){
-    if(motion==1 && (preview.Motion&512)!=0)SoundFx.Play(pet,1,true);
+    if((preview.Motion&512)!=0)SoundFx.Play(pet,motion,true);
     if(cache!=null)art.Image=cache[slot]=(Bitmap)preview.Image.Clone();
     else if(art.Image!=preview.Image)art.Image=preview.Image;else art.Invalidate();}
   }catch(Exception){if(!stopped){stopped=true;status.Text="Reopen Settings to retry";}}
@@ -298,13 +299,14 @@ sealed class SettingsWindow:Form {
    Check("Roll on scroll",90,opt.Roll,v=>opt.Roll=v);
    Check("React to shaking",132,opt.Shake,v=>opt.Shake=v);
    Check("Show yarn ball",174,opt.YarnBall,v=>opt.YarnBall=v);
-   LabelAt(right,"Rest",0,235,320,38,14,true);
-   LabelAt(right,"Sit after (s)",0,288,280,30);
-   LabelAt(right,"Lie down after (s, 0 = off)",0,337,280,30);
-   var sleep=Number(right,297,338,0,7200,opt.Sleep,v=>{opt.Sleep=v;Commit();});
-   Number(right,297,289,1,3600,opt.Sit,v=>{opt.Sit=v;Commit();sleep.Value=opt.Sleep;});
+   LabelAt(right,"Rest",0,208,320,38,14,true);
+   LabelAt(right,"Sit after (s)",0,250,280,30);
+   LabelAt(right,"Lie down after (s, 0 = off)",0,290,280,30);
+   var sleep=Number(right,297,291,0,7200,opt.Sleep,v=>{opt.Sleep=v;Commit();});
+   Number(right,297,251,1,3600,opt.Sit,v=>{opt.Sit=v;Commit();sleep.Value=opt.Sleep;});
    sleep.Leave+=(s,e)=>sleep.Value=opt.Sleep;
-   Slider("Sound volume (%)",378,0,100,opt.Volume,v=>{opt.Volume=v;SoundFx.Volume=v;});
+   Check("Sound effects",331,opt.SoundEnabled,v=>opt.SoundEnabled=v);
+   Slider("Sound volume (%)",374,0,100,opt.Volume,v=>opt.Volume=v);
   }else Library();
   right.ResumeLayout();
  }

@@ -6,7 +6,7 @@ const canvas=createCanvas(256,256)
 const ctx=canvas.getContext('2d')
 const shake=[tune.hard.strokes,tune.soft.strokes]
 let controller,lastX,lastY,lastTime,hit,previousState,gesture,called,pawHit
-let raised=0
+let raised=0, gait
 function render(input){
   const [ms,px,py,width,height,percent,coat,sit,sleep,enableShake,...events]=input.trim().split(' ')
   const now=+ms,x=+px,y=+py,w=+width,h=+height
@@ -101,9 +101,13 @@ function render(input){
   }
   // Use the rendered foot height, including gait blends and pet-specific poses.
   let step=false
-  if(v.state!=='walk')raised=0
-  else for(const [leg,bit] of [['legFL',1],['legFR',2]]){
-    const h=v.pose[leg].y
+  if(gait!==v.state){raised=0;gait=v.state}
+  // A running stride lands in two groups. Avoid double taps from staggered paws.
+  if(gait==='walk'||gait==='run')for(const bit of [1,2]){
+    const p=v.pose
+    const h=gait==='run'
+      ? (bit===1?Math.min(p.legFL.y,p.legFR.y):Math.min(p.legBL.y,p.legBR.y))
+      : (bit===1?p.legFL.y:p.legFR.y)
     if(h>2)raised|=bit
     if(h<.8 && (raised&bit)){step=true;raised&=~bit}
   }

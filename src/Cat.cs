@@ -106,7 +106,7 @@ class Cat : Overlay {
  }
  void Apply(Options value){
   options=value;
-  SoundFx.Volume=options.Volume;
+  SoundFx.Volume=options.SoundEnabled?options.Volume:0;
   if(panel!=null && !panel.IsDisposed)panel.Invalidate(true);
   if(zoom!=null)zoom.Enabled=options.WheelResize;
   tray.Text="Cat Cursor · "+options.Scale+"%";
@@ -309,7 +309,7 @@ class Cat : Overlay {
    bool replay=(motion&256)!=0;
    if(settings==null || settings.IsDisposed || !settings.ContainsFocus){
     if(renderer.Paw!=0)SoundFx.Play((int)options.Coat,7+renderer.Paw,false);
-    else if((motion&512)!=0)SoundFx.Play((int)options.Coat,1,false);
+    else if((motion&512)!=0)SoundFx.Play((int)options.Coat,action,false);
    }
    if(action<16 && (action!=previousAction || replay)){
 

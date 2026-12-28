@@ -28,7 +28,7 @@ public static class SoundFx {
   }
  }
  public static void Play(int pet,int action,bool preview){
-  if((uint)pet>=7 || (action!=1 && action!=8 && action!=9 && action!=10))return;
+  if((uint)pet>=7 || (action!=1 && action!=2 && action!=8 && action!=9 && action!=10))return;
   lock(Gate) if(volume>0) Request(pet*16+action,preview);
  }
  public static void StopPreview(){
@@ -71,8 +71,8 @@ public static class SoundFx {
  const double Tau=2*Math.PI;
  // Each request is a single contact. The animation owns all timing.
  static byte[] Render(int pet,int action){
-  bool pad=action==1;
-  double[] mix=new double[Rate*(pad?126:96)/1000];
+  bool running=action==2,pad=action==1||running;
+  double[] mix=new double[Rate*(running?92:pad?126:96)/1000];
   double pitch=new double[]{1.06,1,.86,.93,.96,1.25,1.12}[pet];
   double phase=0,noise=0;
   Random rng=new Random(24+pet);
@@ -81,7 +81,7 @@ public static class SoundFx {
    // A soft squeeze and a tiny rising rebound, without a sharp click.
    double hz=pad ? 216+214*Math.Exp(-t*85)+105*Math.Exp(-Math.Pow((t-.063)/.021,2))
                  : (action==10?135:action==9?183:171)+190*Math.Exp(-t*135);
-   phase+=Tau*pitch*hz/Rate;
+   phase+=Tau*pitch*hz*(running?1.12:1)/Rate;
    double env=(1-Math.Exp(-t*(pad?440:1200)))*Math.Pow(1-x,pad?1.8:2.8);
    noise+=.28*(rng.NextDouble()*2-1-noise);
    mix[i]=env*(pad ? .49*Math.Sin(phase)+.09*Math.Sin(phase*2)+.045*noise
