@@ -135,10 +135,13 @@ sealed class LoopStrip:Control {
   int current=selected(),style=variant();
   if(ribbon!=null&&current==cachedSelection&&style==cachedVariant)return;
   ClearRibbon();cachedSelection=current;cachedVariant=style;
-  ribbon=new Bitmap(count*pitch,Height,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+  // The strip is opaque. Keep antialiased labels on the same background as the window.
+  ribbon=new Bitmap(count*pitch,Height,System.Drawing.Imaging.PixelFormat.Format32bppRgb);
   using(var g=Graphics.FromImage(ribbon))
   using(var pen=new Pen(Color.FromArgb(233,181,58),2)){
    g.Clear(BackColor);g.SmoothingMode=SmoothingMode.AntiAlias;
+   g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+   g.PixelOffsetMode=PixelOffsetMode.Half;
    for(int k=0;k<count;k++){
     var rect=new Rectangle(k*pitch+(pitch-diameter)/2,42-diameter/2,diameter,diameter);
     g.FillEllipse(k==current?Brushes.Cornsilk:Brushes.White,rect);

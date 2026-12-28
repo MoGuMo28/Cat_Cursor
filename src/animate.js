@@ -2,7 +2,8 @@
 require('./rig.js')
 const {createCanvas}=require('@napi-rs/canvas')
 const tune=CatController.TUNE
-const canvas=createCanvas(256,256)
+const side=require.main===module && Number(process.argv[2]) || 256
+const canvas=createCanvas(side,side)
 const ctx=canvas.getContext('2d')
 const shake=[tune.hard.strokes,tune.soft.strokes]
 let controller,lastX,lastY,lastTime,hit,previousState,gesture,called,pawHit
@@ -87,9 +88,9 @@ function render(input){
   if(strike)pawHit=true
   previousState=v.state
   const left=preview?0:Math.round(v.x-128*zoom),top=preview?0:Math.round(v.y-128*zoom)
-  ctx.clearRect(0,0,256,256)
+  ctx.clearRect(0,0,side,side)
   ctx.save()
-  ctx.scale(1/zoom,1/zoom)
+  ctx.scale(side/256/zoom,side/256/zoom)
   ctx.translate(-left,-top)
   CatRig.draw(ctx,v.pose,{x:v.x,y:v.y,scale:v.scale,view:[0,0,w,h]})
   ctx.restore()

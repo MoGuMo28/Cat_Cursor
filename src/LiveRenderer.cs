@@ -9,15 +9,17 @@ using System.Threading.Tasks;
 
 sealed class LiveRenderer:IDisposable {
  readonly Process worker;
- readonly byte[] pixels=new byte[28+256*256*4];
- public readonly Bitmap Image=new Bitmap(256,256,PixelFormat.Format32bppPArgb);
+ readonly byte[] pixels;
+ public readonly Bitmap Image;
  public Point Origin {get{return new Point(BitConverter.ToInt32(pixels,0),BitConverter.ToInt32(pixels,4));}}
  public Point Hit {get{return new Point(BitConverter.ToInt32(pixels,8),BitConverter.ToInt32(pixels,12));}}
  public float Yaw {get{return BitConverter.ToSingle(pixels,16);}}
  public int Motion {get{return BitConverter.ToInt32(pixels,24);}}
  public int Paw {get{return BitConverter.ToInt32(pixels,20);}}
- public LiveRenderer(){
-  var launch=new ProcessStartInfo(Portable.Node,"src/animate.js"){
+ public LiveRenderer(int side=256){
+  pixels=new byte[28+side*side*4];
+  Image=new Bitmap(side,side,PixelFormat.Format32bppPArgb);
+  var launch=new ProcessStartInfo(Portable.Node,"src/animate.js "+side){
    WorkingDirectory=Application.StartupPath,UseShellExecute=false,CreateNoWindow=true,
    RedirectStandardInput=true,RedirectStandardOutput=true
   };
@@ -35,7 +37,7 @@ sealed class LiveRenderer:IDisposable {
     offset+=count;
    }
   });
-  var data=Image.LockBits(new Rectangle(0,0,256,256),ImageLockMode.WriteOnly,Image.PixelFormat);
+  var data=Image.LockBits(new Rectangle(0,0,Image.Width,Image.Height),ImageLockMode.WriteOnly,Image.PixelFormat);
   try{Marshal.Copy(pixels,28,data.Scan0,pixels.Length-28);}finally{Image.UnlockBits(data);}
  }
  public void Dispose(){

@@ -8,7 +8,8 @@ using System.Linq;
 sealed class SettingsWindow:Form {
  readonly ToolTip hints=new ToolTip(); readonly Options opt;
  readonly Action<Options> save;
- readonly LiveRenderer preview=new LiveRenderer();
+ const int PreviewSize=354;
+ readonly LiveRenderer preview=new LiveRenderer(PreviewSize);
  readonly Clips clips=new Clips();
  System.Threading.Timer tick;
  readonly DisplayRate refresh=new DisplayRate();
@@ -41,6 +42,12 @@ sealed class SettingsWindow:Form {
  int pet,motion=2;
  static readonly Bitmap portraits=new Bitmap(typeof(SettingsWindow).Assembly.GetManifestResourceStream("pets.png"));
  static readonly Bitmap actions=new Bitmap(typeof(SettingsWindow).Assembly.GetManifestResourceStream("actions.png"));
+ readonly Font captionFont=new Font("Segoe UI Semibold",14,FontStyle.Regular,GraphicsUnit.Pixel);
+ // Crop around each face so eyes remain distinct at 24 px.
+ static readonly Rectangle[] faces={
+  new Rectangle(19,0,78,78),new Rectangle(19,0,78,78),new Rectangle(20,12,84,84),
+  new Rectangle(18,12,84,84),new Rectangle(20,17,78,78),new Rectangle(24,18,77,77),new Rectangle(18,0,96,96)
+ };
  readonly Color amber=Color.FromArgb(233,181,58);
  LoopStrip pets,motions;
  static readonly string[] captions={"Idle","Walk","Run","Sit","Spin","Rest","Sleep","Wake","Left","Right","Both","Dizzy","Purr","Drag","Call","Roll"};
@@ -51,10 +58,16 @@ sealed class SettingsWindow:Form {
    else motion=k;
    SelectAction();
   },(g,k,r)=>{
-   if(animals)g.DrawImage(portraits,new Rectangle(r.X+7,r.Y+7,24,24),128*k,0,128,128,GraphicsUnit.Pixel);
+   if(animals){
+    var face=faces[k];face.Offset(128*k,0);
+    g.DrawImage(portraits,new Rectangle(r.X+7,r.Y+7,24,24),face,GraphicsUnit.Pixel);
+   }
    else{
     g.DrawImage(actions,new Rectangle(r.X+8,r.Y+8,62,62),96*k,96*pet,96,96,GraphicsUnit.Pixel);
-    TextRenderer.DrawText(g,captions[k],SystemFonts.MessageBoxFont,new Rectangle(r.X,85,r.Width,22),ink,TextFormatFlags.HorizontalCenter);
+    g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+    using(var brush=new SolidBrush(ink))
+    using(var format=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center})
+     g.DrawString(captions[k],captionFont,brush,new RectangleF(r.X,84,r.Width,24),format);
    }
   });
   strip.BackColor=mist;strip.AccessibleName=animals?"Pets":"Animations";
@@ -174,7 +187,7 @@ sealed class SettingsWindow:Form {
   };
   KeyPreview=true;KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape){if(expanded)Sidebar(false);else Close();}};
   Gallery(true);
-  art.SetBounds(20,146,520,354);art.SizeMode=PictureBoxSizeMode.Zoom;left.Controls.Add(art);
+  art.SetBounds(20,146,520,PreviewSize);art.SizeMode=PictureBoxSizeMode.Zoom;left.Controls.Add(art);
   art.MouseDown+=(s,e)=>{if(e.Button==MouseButtons.Left && String.IsNullOrEmpty(candidate)){dragX=e.X;art.Capture=true;}};
   art.MouseMove+=(s,e)=>{
    if(!art.Capture||e.Button!=MouseButtons.Left||!String.IsNullOrEmpty(candidate)||dragX==e.X)return;
@@ -191,7 +204,7 @@ sealed class SettingsWindow:Form {
   SelectAction();ShowPage(0);Sidebar(false);
   Shown+=(s,e)=>{if(tick==null)tick=new System.Threading.Timer(Schedule,null,0,-1);};
   Resize+=(s,e)=>{if(WindowState==FormWindowState.Minimized)SoundFx.StopPreview();};
-  FormClosed+=(s,e)=>{stopped=true;if(spinning && Spin!=null)Spin(false);if(tick!=null)tick.Dispose();SoundFx.StopPreview();hints.Dispose();art.Image=null;ClearFrames();clips.Dispose();preview.Dispose();};
+  FormClosed+=(s,e)=>{stopped=true;if(spinning && Spin!=null)Spin(false);if(tick!=null)tick.Dispose();SoundFx.StopPreview();hints.Dispose();captionFont.Dispose();art.Image=null;ClearFrames();clips.Dispose();preview.Dispose();};
  }
  public Action<bool> Spin;
  bool spinning,held;
@@ -239,7 +252,7 @@ sealed class SettingsWindow:Form {
    int count=(int)Math.Ceiling(periods[motion]*fps/1000.0);
    int slot=(int)((elapsed%periods[motion])*count/periods[motion]);
    if(cache!=null && cache.Length!=count){art.Image=null;ClearFrames();}
-   if(!art.Capture && count<=64 && motion!=1 && motion!=2){
+   if(!art.Capture && count<=16*1024*1024/(PreviewSize*PreviewSize*4) && motion!=1 && motion!=2){
     if(cache==null)cache=new Bitmap[count];
     if(cache[slot]!=null){art.Image=cache[slot];return;}
    }
