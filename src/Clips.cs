@@ -9,7 +9,7 @@ sealed class Clips : IDisposable {
  public static readonly string Root=Path.Combine(Application.StartupPath,"library");
  public static readonly string[] Coats={"black","orange","dog","pug","dachshund","hamster","rabbit"};
  public static readonly string[] Keys="idle walk run sit loading lieDown sleep wake pawLeft pawRight pawBoth spinFall purr360 stretch meow roll".Split(' ');
- public static readonly string[] Names="待机 行走 奔跑 坐下 转圈 趴下 睡觉 醒来 左爪 右爪 双爪 晕倒 撒娇 伸展与拖动 叫声 翻滚".Split(' ');
+ public static readonly string[] Names="Idle|Walk|Run|Sit|Spin|Lie down|Sleep|Wake up|Left paw|Right paw|Both paws|Dizzy|Cuddle|Stretch & drag|Call|Roll".Split('|');
  public static int Slot(Options o,int action){return (int)o.Coat*16+action;}
  public static string FileFor(string id){
   if(String.IsNullOrEmpty(id)||id!=Path.GetFileName(id)||!id.EndsWith(".pet"))return null;
@@ -25,16 +25,16 @@ sealed class Clips : IDisposable {
     int count=0;
     foreach(string file in files){
      using(var picture=Image.FromFile(file)){
-      if(picture.Width*1L*picture.Height>32000000)throw new Exception("单张图片不能超过 3200 万像素。");
+      if(picture.Width*1L*picture.Height>32000000)throw new Exception("Maximum image size is 32 megapixels.");
       bool gif=picture.RawFormat.Guid==ImageFormat.Gif.Guid;
-      if(!gif && picture.RawFormat.Guid!=ImageFormat.Png.Guid)throw new Exception("请选择 PNG 或 GIF。");
+      if(!gif && picture.RawFormat.Guid!=ImageFormat.Png.Guid)throw new Exception("Choose a PNG or GIF.");
       int n=gif && ImageAnimator.CanAnimate(picture)?picture.GetFrameCount(FrameDimension.Time):1;
       byte[] delays=n>1 && Array.IndexOf(picture.PropertyIdList,20736)>=0?picture.GetPropertyItem(20736).Value:null;
       int cols=gif?1:columns, lines=gif?1:rows;
-      if(picture.Width%cols!=0 || picture.Height%lines!=0)throw new Exception("图片尺寸必须能被行列数整除。");
+      if(picture.Width%cols!=0 || picture.Height%lines!=0)throw new Exception("The grid must divide the image evenly.");
       int w=picture.Width/cols,h=picture.Height/lines;
       for(int i=0;i<n*cols*lines;i++){
-       if(++count>240)throw new Exception("每份资源最多 240 帧。");
+       if(++count>240)throw new Exception("Maximum 240 frames per clip.");
        if(n>1)picture.SelectActiveFrame(FrameDimension.Time,i);
        int ms=delays!=null && delays.Length>=4*i+4?BitConverter.ToInt32(delays,i*4)*10:1000/fps;
        using(var frame=new Bitmap(256,256))

@@ -74,27 +74,14 @@ class Cat : Overlay {
   Apply(options);
  }
  void ConfigureMenu(){
-  var menu=new ContextMenuStrip();
-  menu.Items.Add("设置与动画预览…",null,(s,e)=>OpenSettings());
-  var pets=new ToolStripMenuItem("切换宠物");
-  foreach(Pet item in Enum.GetValues(typeof(Pet))){
-   Pet choice=item;
-   pets.DropDownItems.Add(choice.ToString(),null,(s,e)=>{options.Coat=choice;Apply(options);});
-  }
-  menu.Items.Add(pets);
-  var ball=menu.Items.Add("毛线球",null,(s,e)=>ToggleYarn());
-  menu.Opening+=(s,e)=>{
-   ball.Text=(yarn.Visible?"收起":"放出")+"毛线球    Ctrl+Alt+Y";
-   foreach(ToolStripMenuItem pet in pets.DropDownItems)pet.Checked=pet.Text==options.Coat.ToString();
+  tray.MouseUp+=(s,e)=>{
+   if(e.Button!=MouseButtons.Right || closing)return;
+   if(panel!=null && !panel.IsDisposed)panel.Close();
+   panel=new QuickMenu(options,()=>Apply(options),ToggleYarn,SwitchPointer,()=>BeginInvoke((Action)OpenSettings),Close);
+   panel.Show();panel.Activate();
   };
-  menu.Items.Add("切换系统光标    Ctrl+Alt+C",null,(s,e)=>SwitchPointer());
-  menu.Items.Add(new ToolStripSeparator());
-
-
-
-  menu.Items.Add("退出",null,(s,e)=>Close());
-  tray.ContextMenuStrip=menu;
  }
+ QuickMenu panel;
  Options options=Options.Load();
  WheelZoom zoom;
  void ResizePet(int steps){
@@ -118,7 +105,7 @@ class Cat : Overlay {
    settings=new SettingsWindow(options,Apply);
    settings.Trial=(index,id)=>{trialStart=Now;trialAction=index;trialId=id;};
   }
-  settings.Show();settings.Activate();
+  settings.WindowState=FormWindowState.Normal;settings.Show();settings.Activate();
  }
  void Apply(Options value){
   options=value;
@@ -142,7 +129,7 @@ class Cat : Overlay {
    }
   }
   UpdatePointer(Cursor.Position);
-  try{options.Save();}catch(System.IO.IOException){tray.ShowBalloonTip(2000,"桌面小猫","设置文件暂时无法写入",ToolTipIcon.Warning);}
+  try{options.Save();}catch(System.IO.IOException){tray.ShowBalloonTip(2000,"Cat Cursor","Could not save settings.",ToolTipIcon.Warning);}
  }
  [DllImport("user32")] static extern bool SetWindowPos(IntPtr window,IntPtr after,int x,int y,int width,int height,uint flags);
  void UpdatePointer(Point mouse){
@@ -171,16 +158,16 @@ class Cat : Overlay {
  static void Restore(){SystemParametersInfo(0x57,0,IntPtr.Zero,0);}
  [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr w,int id,uint mods,uint key);
  bool hidden;
- MenuItem toggle=new MenuItem("隐藏系统光标");
+
  void ChangeCursor(bool hide){
-  if(!hide){Restore();shellCursor.Reset();hidden=toggle.Checked=false;return;}
+  if(!hide){Restore();shellCursor.Reset();hidden=false;return;}
   byte[] mask=new byte[128];
   for(int i=0;i<mask.Length;i++)mask[i]=255;
   foreach(int id in new[]{32512,32513,32514,32515,32516,32642,32643,32644,32645,32646,32648,32649,32650,32651}){
    IntPtr h=CreateCursor(IntPtr.Zero,0,0,32,32,mask,new byte[128]);
    if(h!=IntPtr.Zero && SetSystemCursor(h,id))hidden=true;
   }
-  toggle.Checked=hidden;
+
  }
  [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint period);
  [DllImport("winmm.dll")] static extern uint timeEndPeriod(uint period);
@@ -227,7 +214,7 @@ class Cat : Overlay {
   using(var icon=new Bitmap(typeof(Cat).Assembly.GetManifestResourceStream("tray.png")))
    tray.Icon=Icon.FromHandle(icon.GetHicon());
   tray.Text="Cat Cursor";
-  tray.DoubleClick+=(s,e)=>OpenSettings();
+
   ConfigureMenu();
   tray.Visible=true;
 
@@ -239,7 +226,7 @@ class Cat : Overlay {
   RegisterHotKey(Handle,1,0x4003,0x43);
   RegisterHotKey(Handle,2,0x4003,0x59);
   zoom=new WheelZoom(this,ResizePet);
-  if(!zoom.Installed)tray.ShowBalloonTip(3000,"桌面小猫","滚轮快捷键未能启用，可在设置中调整大小。",ToolTipIcon.Warning);
+  if(!zoom.Installed)tray.ShowBalloonTip(3000,"Cat Cursor","Wheel shortcut unavailable. Use Settings to resize.",ToolTipIcon.Warning);
   if(Array.IndexOf(Environment.GetCommandLineArgs(),"--settings")>=0)BeginInvoke((Action)OpenSettings);
   pointer.Show();timeBeginPeriod(1);lastTick=Now-.02;
   timer=new System.Threading.Timer(Schedule,null,0,4);
