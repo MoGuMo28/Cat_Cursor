@@ -61,6 +61,7 @@ sealed class Clips : IDisposable {
  readonly List<Bitmap> frames=new List<Bitmap>();
  readonly List<int> ends=new List<int>();
  int duration;
+ public int Duration {get{return duration;}}
  string current;
  double start;
  public int Count {get{return frames.Count;}}

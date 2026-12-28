@@ -11,30 +11,32 @@ sealed class QuickMenu:Form {
  Button Item(int x,int y,int w,int h,string title,Action click){
   var b=new Button{FlatStyle=FlatStyle.Flat,Text=title,Cursor=Cursors.Hand,AccessibleName=title};
   b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=Color.White;
-  b.SetBounds(x,y,w,h);b.Click+=(s,e)=>{Close();click();};Controls.Add(b);return b;
+  b.SetBounds(x,y,w,h);b.Click+=(s,e)=>{click();if(!IsDisposed)Invalidate(true);};Controls.Add(b);return b;
  }
- static readonly Font symbols=new Font("Segoe MDL2 Assets",12);
- void Row(int y,string glyph,string title,bool? state,Action click){
+ void Row(int y,string glyph,string title,Func<bool> state,Action click){
   var b=Item(9,y,270,44,title,click);
   b.Padding=new Padding(44,0,0,0);b.TextAlign=ContentAlignment.MiddleLeft;
   b.Paint+=(s,e)=>{
    var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-   g.DrawString(glyph,symbols,Brushes.DimGray,12,14);
-   if(state.HasValue){
+   Icons.Draw(g,glyph,new Rectangle(12,11,22,22));
+   if(state!=null){bool enabled=state();
     int x=214;
-    using(var brush=new SolidBrush(state.Value?amber:line)){
+    using(var brush=new SolidBrush(enabled?amber:line)){
      g.FillEllipse(brush,x,11,22,22);g.FillRectangle(brush,x+11,11,20,22);g.FillEllipse(brush,x+20,11,22,22);
     }
-    g.FillEllipse(Brushes.White,x+(state.Value?23:3),14,16,16);
-   }else if(title=="Settings")g.DrawString("\uE76C",symbols,Brushes.DimGray,236,14);
+    g.FillEllipse(Brushes.White,x+(enabled?23:3),14,16,16);
+   }else if(title=="Settings")Icons.Draw(g,"next",new Rectangle(237,13,18,18));
   };
  }
  public QuickMenu(Options o,Action apply,Action yarn,Action pointer,Action settings,Action quit){
   opt=o;Text="Cat Cursor";Font=new Font("Segoe UI Semibold",10);
   FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;DoubleBuffered=true;
-  StartPosition=FormStartPosition.Manual;ClientSize=new Size(288,366);
+  StartPosition=FormStartPosition.Manual;ClientSize=new Size(288,322);
   BackColor=Color.FromArgb(246,246,243);ForeColor=Color.FromArgb(29,27,24);Chrome.Round(this);
-  Item(246,6,34,30,"×",()=>{});
+  Chrome.Drag(this,this);
+  var close=Item(246,6,34,30,"",Close);
+  close.AccessibleName="Close";
+  close.Paint+=(s,e)=>Icons.Draw(e.Graphics,"close",new Rectangle(8,6,18,18));
   for(int i=0;i<Pets.Length;i++){
    int k=i;
    var b=Item(11+i*38,104,37,42,"",()=>{o.Coat=(Pet)k;apply();});
@@ -42,20 +44,18 @@ sealed class QuickMenu:Form {
    b.Paint+=(s,e)=>{e.Graphics.DrawImage(atlas,new Rectangle(2,3,33,33),128*k,0,128,128,GraphicsUnit.Pixel);
     if((int)o.Coat==k)using(var brush=new SolidBrush(amber))e.Graphics.FillRectangle(brush,6,39,25,2);};
   }
-  Row(161,"\uE916","Yarn ball",o.YarnBall,yarn);
-  Row(205,"\uE962","System cursor",o.Pointer==PointerStyle.系统默认,pointer);
-  Row(262,"\uE713","Settings",null,settings);
-  Row(306,"\uE7E8","Quit",null,quit);
+  Row(161,"yarn","Yarn ball",()=>o.YarnBall,yarn);
+  Row(218,"settings","Settings",null,settings);
+  Row(262,"quit","Quit",null,()=>{Close();quit();});
   var p=Cursor.Position;var a=Screen.FromPoint(p).WorkingArea;
   Location=new Point(Math.Max(a.Left,Math.Min(p.X-Width/2,a.Right-Width)),Math.Max(a.Top,Math.Min(p.Y-Height,a.Bottom-Height)));
-  KeyPreview=true;KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape)Close();};
-  Deactivate+=(s,e)=>{if(Visible)Close();};FormClosed+=(s,e)=>hints.Dispose();
+  FormClosed+=(s,e)=>hints.Dispose();
  }
  protected override void OnPaint(PaintEventArgs e){
   base.OnPaint(e);var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
   using(var pen=new Pen(line)){
    g.DrawRectangle(pen,0,0,Width-1,Height-1);
-   foreach(int y in new[]{154,255})g.DrawLine(pen,16,y,272,y);
+   foreach(int y in new[]{154,211})g.DrawLine(pen,16,y,272,y);
   }
   using(var f=new Font("Segoe UI",17,FontStyle.Bold))
   using(var b=new SolidBrush(ForeColor))g.DrawString(Text,f,b,16,23);

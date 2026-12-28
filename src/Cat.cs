@@ -66,7 +66,6 @@ class Cat : Overlay {
   if(!drag.Down)return;
   if(drag.Finished || drag.Released){EndDrag(false);return;}
   if(drag.StartIfReady(mouse,Now)){
-   trialStart=-10;
    QueueAction(drag.Ball?"yarn":"grab");
   }
  } void ToggleYarn(){
@@ -76,7 +75,7 @@ class Cat : Overlay {
  void ConfigureMenu(){
   tray.MouseUp+=(s,e)=>{
    if(e.Button!=MouseButtons.Right || closing)return;
-   if(panel!=null && !panel.IsDisposed)panel.Close();
+   if(panel!=null && !panel.IsDisposed){panel.Activate();return;}
    panel=new QuickMenu(options,()=>Apply(options),ToggleYarn,SwitchPointer,()=>BeginInvoke((Action)OpenSettings),Close);
    panel.Show();panel.Activate();
   };
@@ -95,20 +94,20 @@ class Cat : Overlay {
  Bitmap arrow=new Bitmap(32,32);
  Point lastPointer;
  SettingsWindow settings;
+ double spinUntil;
  readonly Clips custom=new Clips();
- double trialStart=-10;
- int trialAction;
- string trialId;
  bool guarded;
  void OpenSettings(){
   if(settings==null || settings.IsDisposed){
    settings=new SettingsWindow(options,Apply);
-   settings.Trial=(index,id)=>{trialStart=Now;trialAction=index;trialId=id;};
+   settings.Spin=enabled=>spinUntil=enabled?Now+4:0;
   }
   settings.WindowState=FormWindowState.Normal;settings.Show();settings.Activate();
  }
  void Apply(Options value){
   options=value;
+  SoundFx.Volume=options.Volume;
+  if(panel!=null && !panel.IsDisposed)panel.Invalidate(true);
   if(zoom!=null)zoom.Enabled=options.WheelResize;
   tray.Text="Cat Cursor · "+options.Scale+"%";
   if(settings!=null && !settings.IsDisposed)settings.Sync();
@@ -146,7 +145,10 @@ class Cat : Overlay {
  Bitmap frame=new Bitmap(144,128,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
  System.Threading.Timer timer;
  int scheduled;
- double nextFrame;
+ readonly DisplayRate refresh=new DisplayRate();
+ int timerPeriod=4;
+ double nextFrame,idleSince;
+ Point idlePoint;
  NotifyIcon tray=new NotifyIcon();
  Stopwatch watch=Stopwatch.StartNew();
  [DllImport("user32.dll")] static extern bool SetSystemCursor(IntPtr h,int id);
@@ -175,8 +177,15 @@ class Cat : Overlay {
  readonly System.Collections.Generic.List<string> events=new System.Collections.Generic.List<string>();
  bool rendering,closing;
  double Now{get{return watch.Elapsed.TotalSeconds;}}
+ PetInput input;
+ int previousAction=-1;
+ void Sample(Point point,int stamp){
+  if(closing || drag.Ball || events.Count>=2048)return;
+  double time=Now*1000-Math.Max(0,unchecked(Environment.TickCount-stamp));
+  events.Add("m:"+point.X+":"+point.Y+":"+time.ToString("F3",System.Globalization.CultureInfo.InvariantCulture));
+ }
  void QueueAction(string name){
-  if(events.Count<12 || name=="drop" || name=="grab" || name=="yarn")events.Add(name);
+  if(events.Count<2048 || name=="drop" || name=="grab" || name=="yarn")events.Add(name);
  } protected override void WndProc(ref Message m){
   if(m.Msg==786){
    switch(m.WParam.ToInt32()){
@@ -189,7 +198,12 @@ class Cat : Overlay {
    uint size=128;
    IntPtr data=Marshal.AllocHGlobal(128);
    try{
-    if(GetRawInputData(m.LParam,0x10000003,data,ref size,header)==header+24 && Marshal.ReadInt32(data)==0){
+    uint bytes=GetRawInputData(m.LParam,0x10000003,data,ref size,header);
+    if(bytes==header+16 && Marshal.ReadInt32(data)==1 && (Marshal.ReadInt16(data,header+2)&1)==0){
+     int key=Marshal.ReadInt16(data,header+6);
+     if(key>=0xad && key<=0xaf)QueueAction(key==0xaf?"loud":"soft");
+    }
+    if(bytes==header+24 && Marshal.ReadInt32(data)==0){
      int flags=Marshal.ReadInt16(data,header+4);
      if((flags&1)!=0){
       EndDrag(true);
@@ -211,8 +225,7 @@ class Cat : Overlay {
  Cat(){
   FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
   follow=new Follow(Cursor.Position);
-  using(var icon=new Bitmap(typeof(Cat).Assembly.GetManifestResourceStream("tray.png")))
-   tray.Icon=Icon.FromHandle(icon.GetHicon());
+  Icon=tray.Icon=Icons.App;
   tray.Text="Cat Cursor";
 
   ConfigureMenu();
@@ -223,6 +236,9 @@ class Cat : Overlay {
   base.OnShown(e);
   Device d=new Device{page=1,usage=2,flags=256,window=Handle};
   if(!RegisterRawInputDevices(ref d,1,Marshal.SizeOf(d)))throw new Exception("Mouse registration failed");
+  d.usage=6;
+  if(!RegisterRawInputDevices(ref d,1,Marshal.SizeOf(d)))tray.ShowBalloonTip(2000,"Cat Cursor","Volume keys unavailable.",ToolTipIcon.Warning);
+  input=new PetInput(Sample);
   RegisterHotKey(Handle,1,0x4003,0x43);
   RegisterHotKey(Handle,2,0x4003,0x59);
   zoom=new WheelZoom(this,ResizePet);
@@ -234,7 +250,7 @@ class Cat : Overlay {
   using(var ready=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,"CatCursorReady"+Process.GetCurrentProcess().Id)){Process.Start(info);guarded=ready.WaitOne(3000);Apply(options);}
  }
  protected override void OnFormClosed(FormClosedEventArgs e){
-  closing=true;if(zoom!=null)zoom.Dispose();drag.Dispose();timer.Dispose();custom.Dispose();timeEndPeriod(1);renderer.Dispose();if(hidden)ChangeCursor(false);tray.Dispose();yarn.Dispose();pointer.Dispose();base.OnFormClosed(e);
+  closing=true;if(input!=null)input.Dispose();if(zoom!=null)zoom.Dispose();drag.Dispose();timer.Dispose();custom.Dispose();timeEndPeriod(1);renderer.Dispose();if(hidden)ChangeCursor(false);tray.Dispose();yarn.Dispose();pointer.Dispose();base.OnFormClosed(e);
  }
  void Schedule(object state){
   if(closing || System.Threading.Interlocked.Exchange(ref scheduled,1)!=0)return;
@@ -251,7 +267,12 @@ class Cat : Overlay {
   MaintainOrder();
   double now=Now;
   if(rendering || closing || now<nextFrame)return;
-  nextFrame=Math.Max(now+.008,nextFrame+1.0/60);
+  int fps=refresh.Target(mouse,now,options.FrameCap);
+  if(mouse!=idlePoint || events.Count>0){idlePoint=mouse;idleSince=now;}
+  if(now-idleSince>2 && (previousAction==0||previousAction==3||previousAction==6))fps=Math.Min(fps,30);
+  int period=fps>90?2:fps>60?3:4;
+  if(period!=timerPeriod){timerPeriod=period;timer.Change(period,period);}
+  nextFrame=DisplayRate.Next(now,nextFrame,fps);
   rendering=true;
   try{
    double dt=Math.Min(.05,now-lastTick);lastTick=now;
@@ -266,27 +287,32 @@ class Cat : Overlay {
    else follow.Step(mouse,dt,options);
    var desktop=SystemInformation.VirtualScreen;
    int scale=options.Scale;
+   events.Add("screen:"+desktop.Left+":"+desktop.Top+":"+(now<spinUntil||input.Busy?1:0)+":"+(options.WebMotion||drag.Active?1:0));
    string command=String.Format(System.Globalization.CultureInfo.InvariantCulture,
     "{0:F3} {1} {2} {3} {4} {5} {6} {7} {8} {9} {10}",now*1000,
     (int)Math.Round(follow.X)-desktop.Left,(int)Math.Round(follow.Y)-desktop.Top,
     desktop.Width,desktop.Height,scale,coats[(int)options.Coat],options.Sit,
     options.Sleep,options.Shake?1:0,String.Join(" ",events));
-   bool trial=now-trialStart<4 && !drag.Active;
-   if(trial)command+=" preview="+Clips.Keys[trialAction]+"=0="+(int)((now-trialStart)*1000);
    events.Clear();
    await renderer.Render(command);
    if(closing)return;
    var origin=renderer.Origin;
    origin.Offset(desktop.Location);
-   if(trial)origin=new Point(mouse.X-128*scale/100,mouse.Y-128*scale/100);
    if(yarn.Visible && !drag.Active && renderer.Paw!=0){
     var hit=renderer.Hit;
     hit.Offset(desktop.Location);
     yarn.Kick(hit,renderer.Yaw,renderer.Paw,scale*.0116);
    }
    int side=(int)Math.Round(256*scale/100.0);
-   int action=renderer.Motion;
-   string id=trial?trialId:action>=0 && action<16?options.Slots[Clips.Slot(options,action)]:null;
+   int motion=renderer.Motion;
+   int action=motion&255;
+   bool replay=(motion&256)!=0;
+   if(action<16 && (action!=previousAction || replay)){
+    if(settings==null || settings.IsDisposed || !settings.ContainsFocus)SoundFx.Play((int)options.Coat,action,false);
+    if(replay && action==previousAction)custom.Dispose();
+   }
+   previousAction=action;
+   string id=action>=0 && action<16?options.Slots[Clips.Slot(options,action)]:null;
    Bitmap output=custom.Frame(id,now*1000)??renderer.Image;
    if(side!=256){
     if(frame.Width!=side || frame.Height!=side){

@@ -10,6 +10,8 @@ public enum Pet { 黑猫, 橘猫, 棕狗, 巴哥犬, 腊肠犬, 金丝熊, 灰�
 public class Options {
  public Pet Coat {get;set;}
  public bool YarnBall {get;set;}
+ public int FrameCap {get;set;}
+ public int Volume {get;set;}
  public int Speed {get;set;}
  public int Lag {get;set;}
  public int Scale {get;set;}
@@ -23,11 +25,12 @@ public class Options {
  public bool WebMotion {get;set;}
  public bool WheelResize {get;set;}
  public string[] Slots=new string[112];
- public Options(){WebMotion=WheelResize=true;Speed=1050;Lag=115;Scale=100;Opacity=100;Paws=Roll=Shake=true;Sit=1;Sleep=5;}
+ public Options(){Volume=35;WebMotion=WheelResize=true;Speed=1050;Lag=115;Scale=100;Opacity=100;Paws=Roll=Shake=true;Sit=1;Sleep=5;}
  static string path=Path.Combine(Application.StartupPath,"settings.xml");
  static XmlSerializer serializer=new XmlSerializer(typeof(Options));
  public void Normalize(){
   if(Slots==null || Slots.Length!=112)Array.Resize(ref Slots,112);
+  Volume=Math.Max(0,Math.Min(100,Volume));FrameCap=FrameCap==0?0:Math.Max(24,Math.Min(500,FrameCap));
   Speed=Math.Max(50,Math.Min(8000,Speed));Lag=Math.Max(10,Math.Min(1500,Lag));
   Scale=Math.Max(40,Math.Min(400,Scale));Opacity=Math.Max(15,Math.Min(100,Opacity));
   Sit=Math.Max(1,Math.Min(3600,Sit));Sleep=Sleep<=0?0:Math.Max(Sit+1,Math.Min(7200,Sleep));
