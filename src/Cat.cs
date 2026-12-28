@@ -23,6 +23,7 @@ class Overlay : Form {
  }
 }
 class Cat : Overlay {
+ readonly ShellCursor shellCursor=new ShellCursor();
  readonly Yarn yarn=new Yarn();
  readonly string[] coats={"black","orange","dog","pug","dachshund","hamster","rabbit"};
  readonly DragGesture drag=new DragGesture();
@@ -137,7 +138,7 @@ class Cat : Overlay {
  void UpdatePointer(Point mouse){
   lastPointer=mouse;
   int offset=options.Pointer==PointerStyle.金点?4:1;
-  pointer.PaintAt(arrow,new Point(mouse.X-offset,mouse.Y-offset),100);
+  pointer.PaintAt(arrow,new Point(mouse.X-offset,mouse.Y-offset),shellCursor.Active?0:100);
   SetWindowPos(pointer.Handle,Handle,0,0,0,0,0x213);
  }
  void SwitchPointer(){
@@ -162,7 +163,7 @@ class Cat : Overlay {
  bool hidden;
  MenuItem toggle=new MenuItem("隐藏系统光标");
  void ChangeCursor(bool hide){
-  if(!hide){Restore();hidden=toggle.Checked=false;return;}
+  if(!hide){Restore();shellCursor.Reset();hidden=toggle.Checked=false;return;}
   byte[] mask=new byte[128];
   for(int i=0;i<mask.Length;i++)mask[i]=255;
   foreach(int id in new[]{32512,32513,32514,32515,32516,32642,32643,32644,32645,32646,32648,32649,32650,32651}){
@@ -293,6 +294,21 @@ class Cat : Overlay {
      g.DrawImage(renderer.Image,new Rectangle(0,0,side,side));
     }
     output=frame;
+   }
+   Point current=Cursor.Position;
+   bool wasShell=shellCursor.Active;
+   if(hidden && shellCursor.Needed(current,Now) &&
+      shellCursor.Paint(output,origin,current,arrow,options.Pointer==PointerStyle.金点?4:1,options.Opacity,Now)){
+    if(!wasShell){
+     PaintAt(output,origin,0);
+     UpdatePointer(current);
+    }
+    return;
+   }
+   if(wasShell){
+    shellCursor.Reset();
+    ChangeCursor(true);
+    UpdatePointer(current);
    }
    PaintAt(output,origin,options.Opacity);
   }catch(Exception error){
