@@ -46,13 +46,13 @@ sealed class SettingsWindow:Form {
  // Crop around each face so eyes remain distinct at 24 px.
  static readonly Rectangle[] faces={
   new Rectangle(19,0,78,78),new Rectangle(19,0,78,78),new Rectangle(20,12,84,84),
-  new Rectangle(18,12,84,84),new Rectangle(20,17,78,78),new Rectangle(24,18,77,77),new Rectangle(18,0,96,96)
+  new Rectangle(18,12,84,84),new Rectangle(20,17,78,78),new Rectangle(24,18,77,77),new Rectangle(18,0,96,96),new Rectangle(28,6,72,72)
  };
  readonly Color amber=Color.FromArgb(233,181,58);
  LoopStrip pets,motions;
  static readonly string[] captions={"Idle","Walk","Run","Sit","Spin","Rest","Sleep","Wake","Left","Right","Both","Dizzy","Purr","Drag","Call","Roll"};
  void Gallery(bool animals){
-  var strip=new LoopStrip(animals?7:16,animals,()=>animals?pet:motion,()=>animals?0:pet,k=>{
+  var strip=new LoopStrip(animals?QuickMenu.Pets.Length:16,animals,()=>animals?pet:motion,()=>animals?0:pet,k=>{
    if(animals){pet=k;opt.Coat=(Pet)k;Commit();}
    else if(k==4){ToggleSpin();return;}
    else motion=k;

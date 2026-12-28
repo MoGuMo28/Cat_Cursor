@@ -6,7 +6,7 @@ using System.IO;
 using System.Xml.Serialization;
 
 public enum PointerStyle { 箭头, 金点, 隐藏, 系统默认 }
-public enum Pet { 黑猫, 橘猫, 棕狗, 巴哥犬, 腊肠犬, 金丝熊, 灰兔 }
+public enum Pet { 黑猫, 橘猫, 棕狗, 巴哥犬, 腊肠犬, 金丝熊, 灰兔, WhaleGirl }
 public class Options {
  public Pet Coat {get;set;}
  public bool YarnBall {get;set;}
@@ -30,12 +30,12 @@ public class Options {
  public int Sleep {get;set;}
  public bool WebMotion {get;set;}
  public bool WheelResize {get;set;}
- public string[] Slots=new string[112];
+ public string[] Slots=new string[Clips.Coats.Length*16];
  public Options(){WalkSound=RunSound=LeftSound=RightSound=BothSound=SoundEnabled=true;Volume=35;WebMotion=false;Pointer=PointerStyle.金点;YarnBall=true;WheelResize=true;Speed=1050;Lag=115;Scale=100;Opacity=100;Paws=Roll=Shake=true;Sit=1;Sleep=5;}
  static string path=Path.Combine(Application.StartupPath,"settings.xml");
  static XmlSerializer serializer=new XmlSerializer(typeof(Options));
  public void Normalize(){
-  if(Slots==null || Slots.Length!=112)Array.Resize(ref Slots,112);
+  if(Slots==null || Slots.Length!=Clips.Coats.Length*16)Array.Resize(ref Slots,Clips.Coats.Length*16);
   Volume=Math.Max(0,Math.Min(100,Volume));FrameCap=FrameCap==0?0:Math.Max(24,Math.Min(500,FrameCap));
   Speed=Math.Max(50,Math.Min(8000,Speed));Lag=Math.Max(10,Math.Min(1500,Lag));
   Scale=Math.Max(40,Math.Min(400,Scale));Opacity=Math.Max(15,Math.Min(100,Opacity));

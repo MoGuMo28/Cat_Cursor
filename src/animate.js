@@ -1,5 +1,6 @@
 'use strict'
 require('./rig.js')
+const drawGirl=require('./whaleGirl')
 const {createCanvas}=require('@napi-rs/canvas')
 const tune=CatController.TUNE
 const side=require.main===module && Number(process.argv[2]) || 256
@@ -7,11 +8,12 @@ const canvas=createCanvas(side,side)
 const ctx=canvas.getContext('2d')
 const shake=[tune.hard.strokes,tune.soft.strokes]
 let controller,lastX,lastY,lastTime,hit,previousState,gesture,called,pawHit
-let raised=0, gait
+let raised=0, gait, stateStart=0
 function render(input){
   const [ms,px,py,width,height,percent,coat,sit,sleep,enableShake,...events]=input.trim().split(' ')
   const now=+ms,x=+px,y=+py,w=+width,h=+height
-  CatRig.coat=coat
+  const girl=coat==='whaleGirl'
+  CatRig.coat=girl?'black':coat
   CatClips.animal=CatRig.animal
   const zoom=Number(percent)/100
   const scale=(Math.min(w,h)<560?1.3:1.16)*(CatRig.ANIMALS[CatRig.animal].scale||1)*zoom
@@ -86,13 +88,19 @@ function render(input){
   const strike=hit && v.state.startsWith('paw')
   const replay=previousState===v.state && ((called && v.state==='meow') || (strike && pawHit))
   if(strike)pawHit=true
+  if(previousState!==v.state)stateStart=now
   previousState=v.state
   const left=preview?0:Math.round(v.x-128*zoom),top=preview?0:Math.round(v.y-128*zoom)
   ctx.clearRect(0,0,side,side)
   ctx.save()
   ctx.scale(side/256/zoom,side/256/zoom)
   ctx.translate(-left,-top)
-  CatRig.draw(ctx,v.pose,{x:v.x,y:v.y,scale:v.scale,view:[0,0,w,h]})
+  if(girl){
+    const clip=CatClips.clips[v.state]||CatClips.clips.idle
+    const phase=((preview?now:now-stateStart)/(1000*clip.duration))%1
+    if(preview){v.y=178;v.scale=1.55}
+    drawGirl(ctx,v,phase)
+  }else CatRig.draw(ctx,v.pose,{x:v.x,y:v.y,scale:v.scale,view:[0,0,w,h]})
   ctx.restore()
   const pixels=canvas.data()
   const words=new Uint32Array(pixels.buffer,pixels.byteOffset,pixels.length/4)

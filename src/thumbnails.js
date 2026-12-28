@@ -1,17 +1,21 @@
 require('./rig.js')
-const {createCanvas}=require('@napi-rs/canvas')
-const canvas=createCanvas(16*96,7*96), ctx=canvas.getContext('2d')
+const drawGirl=require('./whaleGirl')
+const {createCanvas,loadImage}=require('@napi-rs/canvas')
+const canvas=createCanvas(16*96,8*96), ctx=canvas.getContext('2d')
 const keys='idle walk run sit loading lieDown sleep wake pawLeft pawRight pawBoth spinFall purr360 stretch meow roll'.split(' ')
-for(const [row,coat] of ['black','orange','dog','pug','dachshund','hamster','rabbit'].entries()){
-  CatRig.coat=coat
+for(const [row,coat] of ['black','orange','dog','pug','dachshund','hamster','rabbit','whaleGirl'].entries()){
+  const girl=coat==='whaleGirl'
+  CatRig.coat=girl?'black':coat
   CatClips.animal=CatRig.animal
   keys.forEach((key,i)=>{
     const yaw=[-.4,-1,-1.4,-.3,0,-.7,-1,0,0,0,0,0,0,-1,0,0][i]
-    const pose=CatClips.clips[key].pose([.2,.2,.1,.5,.33,.7,.6,.45,.35,.35,.35,.75,.36,.5,.4,.48][i],yaw)
+    const phase=[.2,.2,girl?.4:.1,.5,.33,.7,.6,.45,.35,.35,.35,.75,.36,.5,.4,.48][i]
+    const pose=CatClips.clips[key].pose(phase,yaw)
     pose.root.yaw+=yaw
     // Fit each pose by its painted bounds so small pets and speech bubbles stay legible.
     const stage=createCanvas(256,256), g=stage.getContext('2d')
-    CatRig.draw(g,pose,{x:128,y:166,scale:1.2})
+    if(girl)drawGirl(g,{pose,state:key,x:128,y:176,scale:1.65},phase)
+    else CatRig.draw(g,pose,{x:128,y:166,scale:1.2})
     const data=stage.data()
     let l=256,r=0,t=256,b=0
     for(let y=0;y<256;y++)for(let x=0;x<256;x++){
@@ -28,6 +32,18 @@ for(const [row,coat] of ['black','orange','dog','pug','dachshund','hamster','rab
   })
 }
 require('fs').writeFileSync('assets/actions.png',canvas.toBuffer('image/png'))
+
+
+// Preserve the original portrait crops and append the eighth character.
+async function portraits(){
+  const sheet=createCanvas(8*128,128), g=sheet.getContext('2d')
+  g.drawImage(await loadImage('assets/pets.png'),0,0)
+  const pose=CatClips.clips.idle.pose(0,0)
+  pose.root.yaw=-.24
+  drawGirl(g,{pose,state:'idle',x:7*128+64,y:116,scale:1.17},0)
+  require('fs').writeFileSync('assets/portraits.png',sheet.toBuffer('image/png'))
+}
+portraits().catch(error=>{console.error(error);process.exitCode=1})
 
 // Multi-resolution Windows icon. Keep the small frames readable at tray size.
 function appIcon(){

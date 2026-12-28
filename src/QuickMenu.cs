@@ -3,7 +3,7 @@ using System.Drawing;
 using System.Windows.Forms;
 
 sealed class QuickMenu:Form {
- public static readonly string[] Pets={"Black cat","Ginger cat","Dog","Pug","Dachshund","Hamster","Rabbit"};
+ public static readonly string[] Pets={"Black cat","Ginger cat","Dog","Pug","Dachshund","Hamster","Rabbit","Whale Girl"};
  static readonly Bitmap atlas=new Bitmap(typeof(QuickMenu).Assembly.GetManifestResourceStream("pets.png"));
  static readonly Color amber=Color.FromArgb(233,181,58),line=Color.FromArgb(228,227,221);
  readonly ToolTip hints=new ToolTip();
@@ -39,10 +39,10 @@ sealed class QuickMenu:Form {
   close.Paint+=(s,e)=>Icons.Draw(e.Graphics,"close",new Rectangle(8,6,18,18));
   for(int i=0;i<Pets.Length;i++){
    int k=i;
-   var b=Item(11+i*38,104,37,42,"",()=>{o.Coat=(Pet)k;apply();});
+   var b=Item(12+i*33,104,32,42,"",()=>{o.Coat=(Pet)k;apply();});
    b.AccessibleName=Pets[i];hints.SetToolTip(b,Pets[i]);
-   b.Paint+=(s,e)=>{e.Graphics.DrawImage(atlas,new Rectangle(2,3,33,33),128*k,0,128,128,GraphicsUnit.Pixel);
-    if((int)o.Coat==k)using(var brush=new SolidBrush(amber))e.Graphics.FillRectangle(brush,6,39,25,2);};
+   b.Paint+=(s,e)=>{e.Graphics.DrawImage(atlas,new Rectangle(1,4,30,30),128*k,0,128,128,GraphicsUnit.Pixel);
+    if((int)o.Coat==k)using(var brush=new SolidBrush(amber))e.Graphics.FillRectangle(brush,5,39,22,2);};
   }
   Row(161,"yarn","Yarn ball",()=>o.YarnBall,yarn);
   Row(218,"settings","Settings",null,settings);

@@ -16,7 +16,7 @@ Windows 桌面跟随小猫。右键托盘图标，选择 Settings 调整速度�
     .\build.ps1
     .\CatCursor.exe
 
-源码在 src 目录，托盘图标在 assets 目录。运行时需要保留 src/animate.js、src/rig.js 和 assets 中的运行包。首次运行自动生成 settings.xml。
+源码在 src 目录，托盘图标在 assets 目录。运行时需要保留 src/animate.js、src/rig.js、src/whaleGirl.js、src/whaleHead.js 和 assets 中的运行包。首次运行自动生成 settings.xml。
 
 动画控制器和小猫图形来源于 [Cat cursor](https://cat-cursor-xi.vercel.app/)，作者 [bitan_builds](https://x.com/bitan_builds)。第三方素材与代码的再发布许可尚未确认。
 
@@ -41,3 +41,5 @@ Windows 桌面跟随小猫。右键托盘图标，选择 Settings 调整速度�
 预览和桌面按各自屏幕的刷新率调度。在 Appearance 中设置 FPS limit，0 表示自动。静止后的待机、坐下和睡眠会降至最高 30 FPS。在 Sound 中可分别开关 Walk、Run、Left paw、Right paw 和 Both paws。总开关保留音量和各项偏好。只有走路、奔跑落脚和拍爪命中时发声。
 
 快速摇动触发 Dizzy，轻柔摇动触发 Purr。在设置窗口点击 Spin 或按 L 可旋转 4 秒，再次触发可停止。系统忙碌光标也会触发 Spin，音量键对应 Call，系统原有按键功能保留。
+
+在托盘菜单或 Settings 的 Pets 行选择 Whale Girl，即可切换到蓝发鲸鱼连帽衫女孩。她使用独立的人形绘制，支持拖动旋转和 16 种动作。

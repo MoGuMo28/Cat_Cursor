@@ -25,7 +25,7 @@ class Overlay : Form {
 class Cat : Overlay {
  readonly ShellCursor shellCursor=new ShellCursor();
  readonly Yarn yarn=new Yarn();
- readonly string[] coats={"black","orange","dog","pug","dachshund","hamster","rabbit"};
+
  readonly DragGesture drag=new DragGesture();
  double nextOrderCheck;
  [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hwnd,int cmd);
@@ -291,7 +291,7 @@ class Cat : Overlay {
    string command=String.Format(System.Globalization.CultureInfo.InvariantCulture,
     "{0:F3} {1} {2} {3} {4} {5} {6} {7} {8} {9} {10}",now*1000,
     (int)Math.Round(follow.X)-desktop.Left,(int)Math.Round(follow.Y)-desktop.Top,
-    desktop.Width,desktop.Height,scale,coats[(int)options.Coat],options.Sit,
+    desktop.Width,desktop.Height,scale,Clips.Coats[(int)options.Coat],options.Sit,
     options.Sleep,options.Shake?1:0,String.Join(" ",events));
    events.Clear();
    await renderer.Render(command);

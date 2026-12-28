@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 sealed class Clips : IDisposable {
  public static readonly string Root=Path.Combine(Application.StartupPath,"library");
- public static readonly string[] Coats={"black","orange","dog","pug","dachshund","hamster","rabbit"};
+ public static readonly string[] Coats={"black","orange","dog","pug","dachshund","hamster","rabbit","whaleGirl"};
  public static readonly string[] Keys="idle walk run sit loading lieDown sleep wake pawLeft pawRight pawBoth spinFall purr360 stretch meow roll".Split(' ');
  public static readonly string[] Names="Idle|Walk|Run|Sit|Spin|Lie down|Sleep|Wake up|Left paw|Right paw|Both paws|Dizzy|Cuddle|Stretch & drag|Call|Roll".Split('|');
  public static int Slot(Options o,int action){return (int)o.Coat*16+action;}

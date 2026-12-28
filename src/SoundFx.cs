@@ -6,7 +6,7 @@ public static class SoundFx {
  const int Rate=22050;
  static readonly object Gate=new object();
  static readonly AutoResetEvent Changed=new AutoResetEvent(false);
- static readonly byte[][] Cache=new byte[7*16][];
+ static readonly byte[][] Cache=new byte[Clips.Coats.Length*16][];
  static GCHandle buffer;
  static int volume=70, key=-1, version;
  static bool isPreview;
@@ -37,7 +37,7 @@ public static class SoundFx {
   }
  }
  public static void Play(int pet,int action,bool preview){
-  if((uint)pet>=7 || (action!=1 && action!=2 && action!=8 && action!=9 && action!=10))return;
+  if((uint)pet>=Clips.Coats.Length || (action!=1 && action!=2 && action!=8 && action!=9 && action!=10))return;
   lock(Gate) if(volume>0 && (enabledMask&(1<<action))!=0) Request(pet*16+action,preview);
  }
  public static void StopPreview(){
@@ -82,7 +82,7 @@ public static class SoundFx {
  static byte[] Render(int pet,int action){
   bool running=action==2,pad=action==1||running;
   double[] mix=new double[Rate*(running?92:pad?126:96)/1000];
-  double pitch=new double[]{1.06,1,.86,.93,.96,1.25,1.12}[pet];
+  double pitch=new double[]{1.06,1,.86,.93,.96,1.25,1.12,1.16}[pet];
   double phase=0,noise=0;
   Random rng=new Random(24+pet);
   for(int i=0;i<mix.Length;i++){
