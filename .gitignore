@@ -7,3 +7,4 @@ render-error.txt
 .env*
 *.pem
 *.key
+library/

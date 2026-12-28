@@ -65,14 +65,17 @@ class Cat : Overlay {
  void UpdateDrag(Point mouse){
   if(!drag.Down)return;
   if(drag.Finished || drag.Released){EndDrag(false);return;}
-  if(drag.StartIfReady(mouse,Now))QueueAction(drag.Ball?"yarn":"grab");
+  if(drag.StartIfReady(mouse,Now)){
+   trialStart=-10;
+   QueueAction(drag.Ball?"yarn":"grab");
+  }
  } void ToggleYarn(){
   options.YarnBall=!options.YarnBall;
   Apply(options);
  }
  void ConfigureMenu(){
   var menu=new ContextMenuStrip();
-  menu.Items.Add("设置…",null,(s,e)=>OpenSettings());
+  menu.Items.Add("设置与动画预览…",null,(s,e)=>OpenSettings());
   var pets=new ToolStripMenuItem("切换宠物");
   foreach(Pet item in Enum.GetValues(typeof(Pet))){
    Pet choice=item;
@@ -86,9 +89,9 @@ class Cat : Overlay {
   };
   menu.Items.Add("切换系统光标    Ctrl+Alt+C",null,(s,e)=>SwitchPointer());
   menu.Items.Add(new ToolStripSeparator());
-  menu.Items.Add("伸懒腰",null,(s,e)=>QueueAction("stretch"));
-  menu.Items.Add("喵喵",null,(s,e)=>QueueAction("meow"));
-  menu.Items.Add("转圈",null,(s,e)=>QueueAction("loading"));
+
+
+
   menu.Items.Add("退出",null,(s,e)=>Close());
   tray.ContextMenuStrip=menu;
  }
@@ -105,16 +108,23 @@ class Cat : Overlay {
  Bitmap arrow=new Bitmap(32,32);
  Point lastPointer;
  SettingsWindow settings;
+ readonly Clips custom=new Clips();
+ double trialStart=-10;
+ int trialAction;
+ string trialId;
  bool guarded;
  void OpenSettings(){
-  if(settings==null || settings.IsDisposed)settings=new SettingsWindow(options,Apply);
+  if(settings==null || settings.IsDisposed){
+   settings=new SettingsWindow(options,Apply);
+   settings.Trial=(index,id)=>{trialStart=Now;trialAction=index;trialId=id;};
+  }
   settings.Show();settings.Activate();
  }
  void Apply(Options value){
   options=value;
   if(zoom!=null)zoom.Enabled=options.WheelResize;
   tray.Text="Cat Cursor · "+options.Scale+"%";
-  if(settings!=null && !settings.IsDisposed)settings.Refresh();
+  if(settings!=null && !settings.IsDisposed)settings.Sync();
   if(options.YarnBall!=yarn.Visible){
    if(drag.Ball)EndDrag(true);
    if(options.YarnBall)yarn.Place(Cursor.Position);else yarn.Hide();
@@ -144,7 +154,7 @@ class Cat : Overlay {
  void SwitchPointer(){
   options.Pointer=hidden?PointerStyle.系统默认:PointerStyle.箭头;
   Apply(options);
-  if(settings!=null && !settings.IsDisposed)settings.Refresh();
+  if(settings!=null && !settings.IsDisposed)settings.Sync();
  }
  Bitmap frame=new Bitmap(144,128,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
  System.Threading.Timer timer;
@@ -179,7 +189,7 @@ class Cat : Overlay {
  bool rendering,closing;
  double Now{get{return watch.Elapsed.TotalSeconds;}}
  void QueueAction(string name){
-  if(events.Count<12)events.Add(name);
+  if(events.Count<12 || name=="drop" || name=="grab" || name=="yarn")events.Add(name);
  } protected override void WndProc(ref Message m){
   if(m.Msg==786){
    switch(m.WParam.ToInt32()){
@@ -230,13 +240,14 @@ class Cat : Overlay {
   RegisterHotKey(Handle,2,0x4003,0x59);
   zoom=new WheelZoom(this,ResizePet);
   if(!zoom.Installed)tray.ShowBalloonTip(3000,"桌面小猫","滚轮快捷键未能启用，可在设置中调整大小。",ToolTipIcon.Warning);
+  if(Array.IndexOf(Environment.GetCommandLineArgs(),"--settings")>=0)BeginInvoke((Action)OpenSettings);
   pointer.Show();timeBeginPeriod(1);lastTick=Now-.02;
   timer=new System.Threading.Timer(Schedule,null,0,4);
   var info=new ProcessStartInfo(Application.ExecutablePath,"watch "+Process.GetCurrentProcess().Id){UseShellExecute=false,CreateNoWindow=true};
   using(var ready=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,"CatCursorReady"+Process.GetCurrentProcess().Id)){Process.Start(info);guarded=ready.WaitOne(3000);Apply(options);}
  }
  protected override void OnFormClosed(FormClosedEventArgs e){
-  closing=true;if(zoom!=null)zoom.Dispose();drag.Dispose();timer.Dispose();timeEndPeriod(1);renderer.Dispose();if(hidden)ChangeCursor(false);tray.Dispose();yarn.Dispose();pointer.Dispose();base.OnFormClosed(e);
+  closing=true;if(zoom!=null)zoom.Dispose();drag.Dispose();timer.Dispose();custom.Dispose();timeEndPeriod(1);renderer.Dispose();if(hidden)ChangeCursor(false);tray.Dispose();yarn.Dispose();pointer.Dispose();base.OnFormClosed(e);
  }
  void Schedule(object state){
   if(closing || System.Threading.Interlocked.Exchange(ref scheduled,1)!=0)return;
@@ -273,25 +284,30 @@ class Cat : Overlay {
     (int)Math.Round(follow.X)-desktop.Left,(int)Math.Round(follow.Y)-desktop.Top,
     desktop.Width,desktop.Height,scale,coats[(int)options.Coat],options.Sit,
     options.Sleep,options.Shake?1:0,String.Join(" ",events));
+   bool trial=now-trialStart<4 && !drag.Active;
+   if(trial)command+=" preview="+Clips.Keys[trialAction]+"=0="+(int)((now-trialStart)*1000);
    events.Clear();
    await renderer.Render(command);
    if(closing)return;
    var origin=renderer.Origin;
    origin.Offset(desktop.Location);
+   if(trial)origin=new Point(mouse.X-128*scale/100,mouse.Y-128*scale/100);
    if(yarn.Visible && !drag.Active && renderer.Paw!=0){
     var hit=renderer.Hit;
     hit.Offset(desktop.Location);
     yarn.Kick(hit,renderer.Yaw,renderer.Paw,scale*.0116);
    }
    int side=(int)Math.Round(256*scale/100.0);
-   Bitmap output=renderer.Image;
+   int action=renderer.Motion;
+   string id=trial?trialId:action>=0 && action<16?options.Slots[Clips.Slot(options,action)]:null;
+   Bitmap output=custom.Frame(id,now*1000)??renderer.Image;
    if(side!=256){
     if(frame.Width!=side || frame.Height!=side){
      frame.Dispose();frame=new Bitmap(side,side,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
     }
     using(var g=Graphics.FromImage(frame)){
      g.CompositingMode=System.Drawing.Drawing2D.CompositingMode.SourceCopy;
-     g.DrawImage(renderer.Image,new Rectangle(0,0,side,side));
+     g.DrawImage(output,new Rectangle(0,0,side,side));
     }
     output=frame;
    }

@@ -24,6 +24,21 @@ sealed class DragGesture : IDisposable {
  bool nativeDrag;
  public bool Finished {get;private set;}
  Task<Func<bool>> slider;
+ [DllImport("oleacc.dll")] static extern int AccessibleObjectFromPoint(Point pt,out Accessibility.IAccessible acc,[MarshalAs(UnmanagedType.Struct)]out object child);
+ [DllImport("oleacc.dll")] static extern int WindowFromAccessibleObject(Accessibility.IAccessible acc,out IntPtr hwnd);
+ [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window,out int pid);
+ static bool IconAt(Point pt){
+  try{
+   Accessibility.IAccessible acc;object child;
+   if(AccessibleObjectFromPoint(pt,out acc,out child)!=0 || acc==null)return false;
+   var role=Convert.ToInt32(acc.get_accRole(child));
+   if(role!=0x22 && role!=0x24)return false;
+   IntPtr hwnd;int pid;
+   if(WindowFromAccessibleObject(acc,out hwnd)!=0 || GetWindowThreadProcessId(hwnd,out pid)==0)return false;
+   using(var proc=System.Diagnostics.Process.GetProcessById(pid))
+    return proc.ProcessName.Equals("explorer",StringComparison.OrdinalIgnoreCase);
+  }catch(Exception){return false;}
+ }
  Task<bool> changed;
  double nextProbe;
  public bool Down {get;private set;}
@@ -48,9 +63,16 @@ sealed class DragGesture : IDisposable {
  // A control type alone never proves that the user has dragged anything.
  static Func<bool> WatchValue(Point p){
   try{
+   if(IconAt(p))return ()=>true;
    var el=AutomationElement.FromPoint(new System.Windows.Point(p.X,p.Y));
    for(int i=0;i<4 && el!=null;i++){
     var t=el.Current.ControlType;
+    if(t==ControlType.ListItem || t==ControlType.DataItem || t==ControlType.TreeItem){
+     int pid=el.Current.ProcessId;
+     using(var proc=System.Diagnostics.Process.GetProcessById(pid)){
+      if(proc.ProcessName.Equals("explorer",StringComparison.OrdinalIgnoreCase))return ()=>true;
+     }
+    }
     if(t==ControlType.Slider || t==ControlType.ScrollBar){
      object raw;
      if(!el.TryGetCurrentPattern(RangeValuePattern.Pattern,out raw))break;
@@ -64,9 +86,10 @@ sealed class DragGesture : IDisposable {
   }catch(Exception){}
   return null;
  }
- bool SliderChanged(double now){
+ bool ObjectDragged(double now){
   if(slider==null || !slider.IsCompleted || slider.Result==null)return false;
-  if(changed!=null && (!changed.IsCompleted || changed.Result))return changed.IsCompleted;
+  if(changed!=null && !changed.IsCompleted)return false;
+  if(changed!=null && changed.Result)return true;
   if(now>=nextProbe){
    nextProbe=now+.05;
    var probe=slider.Result;
@@ -88,7 +111,7 @@ sealed class DragGesture : IDisposable {
   if(!Down || Active || Finished)return false;
   double x=mouse.X-origin.X,y=mouse.Y-origin.Y;
   if(x*x+y*y<=16)return false;
-  if(!Ball && !nativeDrag && !NativeMove() && !SliderChanged(now))return false;
+  if(!Ball && !nativeDrag && !NativeMove() && !ObjectDragged(now))return false;
   Active=true;
   return true;
  }

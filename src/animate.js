@@ -34,13 +34,23 @@ function render(input){
     else if(event==='drop')controller.drop()
     else if(['left','right','both'].includes(event))controller.press(event,x,y,now)
     else if(event.startsWith('wheel'))controller.scroll(0,Number(event.slice(5)),now)
-    else if(event)controller.trigger(event)
+    else if(event && !event.startsWith("preview="))controller.trigger(event)
   }
-  const v=controller.update(Math.max(.001,(now-lastTime)/1000),now)
+  const preview=events.find(e=>e.startsWith("preview="))
+  let v
+  if(preview){
+    const [,name,angle,trialClock]=preview.split("=")
+    const clip=CatClips.clips[name]
+    const yaw=Number(angle)
+    const phase=((trialClock===undefined?now:Number(trialClock))/1000/clip.duration)%1
+    const pose=clip.pose(phase,yaw)
+    pose.root.yaw+=yaw
+    v={x:128,y:164,pose,state:name,scale:1.48}
+  }else v=controller.update(Math.max(.001,(now-lastTime)/1000),now)
   lastTime=now
   if(process.argv.includes('--test')&&previousState!==v.state)console.error(now,v.state)
   previousState=v.state
-  const left=Math.round(v.x-128*zoom),top=Math.round(v.y-128*zoom)
+  const left=preview?0:Math.round(v.x-128*zoom),top=preview?0:Math.round(v.y-128*zoom)
   ctx.clearRect(0,0,256,256)
   ctx.save()
   ctx.scale(1/zoom,1/zoom)
@@ -53,13 +63,14 @@ function render(input){
     const p=words[i]
     if(p)words[i]=(p&0xff00ff00)|((p&255)<<16)|((p>>>16)&255)
   }
-  const header=Buffer.alloc(24)
+  const header=Buffer.alloc(28)
   header.writeInt32LE(left,0)
   header.writeInt32LE(top,4)
   header.writeInt32LE(hit?Math.round(hit.x):-1,8)
   header.writeInt32LE(hit?Math.round(hit.y):-1,12)
   header.writeFloatLE(v.pose.root.yaw,16)
   header.writeInt32LE(hit?({left:1,right:2,both:3}[hit.side]||1):0,20)
+  header.writeInt32LE(CatClips.names.indexOf(v.state),24)
   return Buffer.concat([header,pixels])
 }
 if(require.main===module){
