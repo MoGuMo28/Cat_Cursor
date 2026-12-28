@@ -106,7 +106,7 @@ class Cat : Overlay {
  }
  void Apply(Options value){
   options=value;
-  SoundFx.Volume=options.SoundEnabled?options.Volume:0;
+  SoundFx.Configure(options);
   if(panel!=null && !panel.IsDisposed)panel.Invalidate(true);
   if(zoom!=null)zoom.Enabled=options.WheelResize;
   tray.Text="Cat Cursor · "+options.Scale+"%";

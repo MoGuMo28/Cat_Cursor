@@ -11,6 +11,11 @@ public class Options {
  public Pet Coat {get;set;}
  public bool YarnBall {get;set;}
  public int FrameCap {get;set;}
+ public bool WalkSound {get;set;}
+ public bool RunSound {get;set;}
+ public bool LeftSound {get;set;}
+ public bool RightSound {get;set;}
+ public bool BothSound {get;set;}
  public bool SoundEnabled {get;set;}
  public int Volume {get;set;}
  public int Speed {get;set;}
@@ -26,7 +31,7 @@ public class Options {
  public bool WebMotion {get;set;}
  public bool WheelResize {get;set;}
  public string[] Slots=new string[112];
- public Options(){SoundEnabled=true;Volume=35;WebMotion=WheelResize=true;Speed=1050;Lag=115;Scale=100;Opacity=100;Paws=Roll=Shake=true;Sit=1;Sleep=5;}
+ public Options(){WalkSound=RunSound=LeftSound=RightSound=BothSound=SoundEnabled=true;Volume=35;WebMotion=WheelResize=true;Speed=1050;Lag=115;Scale=100;Opacity=100;Paws=Roll=Shake=true;Sit=1;Sleep=5;}
  static string path=Path.Combine(Application.StartupPath,"settings.xml");
  static XmlSerializer serializer=new XmlSerializer(typeof(Options));
  public void Normalize(){

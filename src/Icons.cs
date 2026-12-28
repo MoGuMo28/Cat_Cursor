@@ -20,7 +20,10 @@ public static class Icons {
      case "pause":p.Width=4;g.DrawLine(p,8,6,8,18);g.DrawLine(p,16,6,16,18);break;
      case "play":g.FillPolygon(p.Brush,new[]{new Point(6,3),new Point(21,12),new Point(6,21)});break;
      case "rotate":g.DrawArc(p,4,4,16,16,10,310);g.DrawLines(p,new[]{new Point(18,2),new Point(18,8),new Point(12,8)});break;
-     case "sidebar":g.DrawRectangle(p,3,4,18,16);g.DrawLine(p,9,4,9,20);break;
+     case "sidebar":
+      g.DrawLine(p,4,7,20,7);g.DrawLine(p,4,17,20,17);
+      g.FillEllipse(Brushes.White,6,4,6,6);g.DrawEllipse(p,6,4,6,6);
+      g.FillEllipse(Brushes.White,12,14,6,6);g.DrawEllipse(p,12,14,6,6);break;
      case "minimize":g.DrawLine(p,5,16,19,16);break;
      case "close":g.DrawLine(p,5,5,19,19);g.DrawLine(p,19,5,5,19);break;
      case "next":g.DrawLines(p,new[]{new Point(9,5),new Point(16,12),new Point(9,19)});break;

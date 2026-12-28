@@ -27,9 +27,18 @@ public static class SoundFx {
    }
   }
  }
+ static int enabledMask=-1;
+ public static void Configure(Options o){
+  int mask=(o.WalkSound?2:0)|(o.RunSound?4:0)|(o.LeftSound?256:0)|(o.RightSound?512:0)|(o.BothSound?1024:0);
+  lock(Gate){
+   enabledMask=mask;
+   if(key>=0 && (mask&(1<<(key%16)))==0)Request(-1,false);
+   Volume=o.SoundEnabled?o.Volume:0;
+  }
+ }
  public static void Play(int pet,int action,bool preview){
   if((uint)pet>=7 || (action!=1 && action!=2 && action!=8 && action!=9 && action!=10))return;
-  lock(Gate) if(volume>0) Request(pet*16+action,preview);
+  lock(Gate) if(volume>0 && (enabledMask&(1<<action))!=0) Request(pet*16+action,preview);
  }
  public static void StopPreview(){
   lock(Gate) if(isPreview) Request(-1,false);

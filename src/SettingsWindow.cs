@@ -35,55 +35,37 @@ sealed class SettingsWindow:Form {
  readonly Color ink=Color.FromArgb(29,27,24),green=Color.FromArgb(65,65,65),mist=Color.FromArgb(246,246,243);
  readonly Panel left=new Panel(),right=new Panel();
  readonly PictureBox art=new PictureBox();
- readonly Button[] tabs=new Button[3];
+ readonly Button[] tabs=new Button[4];
  readonly Label status=new Label();
  ComboBox resource;
  int pet,motion=2;
  static readonly Bitmap portraits=new Bitmap(typeof(SettingsWindow).Assembly.GetManifestResourceStream("pets.png"));
  static readonly Bitmap actions=new Bitmap(typeof(SettingsWindow).Assembly.GetManifestResourceStream("actions.png"));
- readonly Button[] tiles=new Button[23];
  readonly Color amber=Color.FromArgb(233,181,58);
+ LoopStrip pets,motions;
+ static readonly string[] captions={"Idle","Walk","Run","Sit","Spin","Rest","Sleep","Wake","Left","Right","Both","Dizzy","Purr","Drag","Call","Roll"};
  void Gallery(bool animals){
-  for(int i=0;i<(animals?7:16);i++){
-   int k=i;
-   string title=animals?QuickMenu.Pets[i]:Clips.Names[i];
-   var b=new Button{AccessibleName=title,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,BackColor=mist};
-   tiles[animals?i:i+7]=b;
-   b.FlatAppearance.BorderSize=0;
-   b.FlatAppearance.MouseOverBackColor=mist;
-   b.SetBounds(animals?24+i*74:23+i%8*65,animals?54:441+i/8*84,animals?69:62,animals?72:80);
-   hints.SetToolTip(b,title);
-   b.Paint+=(sender,e)=>{
-    var g=e.Graphics;g.Clear(mist);
-    bool active=k==(animals?pet:motion);
-    g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-    using(var path=new System.Drawing.Drawing2D.GraphicsPath()){
-     int x=b.Width-26,y=b.Height-26;
-     path.AddArc(2,2,24,24,180,90);path.AddArc(x,2,24,24,270,90);
-     path.AddArc(x,y,24,24,0,90);path.AddArc(2,y,24,24,90,90);path.CloseFigure();
-     g.FillPath(active?Brushes.Cornsilk:Brushes.White,path);
-     if(active||b.ClientRectangle.Contains(b.PointToClient(Cursor.Position))||b.Focused)
-      using(var pen=new Pen(amber,2))g.DrawPath(pen,path);
-    }
-    if(animals)g.DrawImage(portraits,new Rectangle(4,4,62,62),128*k,0,128,128,GraphicsUnit.Pixel);
-    else{
-     g.DrawImage(actions,new Rectangle(4,2,54,54),96*k,96*pet,96,96,GraphicsUnit.Pixel);
-     string caption=new[]{"Idle","Walk","Run","Sit","Spin","Rest","Sleep","Wake","Left","Right","Both","Dizzy","Purr","Drag","Call","Roll"}[k];
-     TextRenderer.DrawText(g,caption,SystemFonts.MessageBoxFont,new Rectangle(0,53,b.Width,20),ink,TextFormatFlags.HorizontalCenter);
-    }
-   };
-   b.Click+=(sender,e)=>{
-    if(animals){pet=k;opt.Coat=(Pet)k;Commit();}
-    else if(k==4){ToggleSpin();return;}
-    else motion=k;
-    SelectAction();
-   };
-   left.Controls.Add(b);
-  }
+  var strip=new LoopStrip(animals?7:16,()=>animals?pet:motion,k=>{
+   if(animals){pet=k;opt.Coat=(Pet)k;Commit();}
+   else if(k==4){ToggleSpin();return;}
+   else motion=k;
+   SelectAction();
+  },(g,k,r)=>{
+   if(animals)g.DrawImage(portraits,new Rectangle(r.X+9,r.Y+9,60,60),128*k,0,128,128,GraphicsUnit.Pixel);
+   else{
+    g.DrawImage(actions,new Rectangle(r.X+8,r.Y+8,62,62),96*k,96*pet,96,96,GraphicsUnit.Pixel);
+    TextRenderer.DrawText(g,captions[k],SystemFonts.MessageBoxFont,new Rectangle(r.X,85,r.Width,22),ink,TextFormatFlags.HorizontalCenter);
+   }
+  });
+  strip.BackColor=mist;strip.AccessibleName=animals?"Pets":"Animations";
+  strip.SetBounds(0,animals?58:505,560,animals?86:112);
+  if(animals)pets=strip;else motions=strip;
+  left.Controls.Add(strip);
  }
- Button pause;
- bool busy,paused,syncing;
- int page,angle;
+ double angle;
+ int dragX;
+ bool busy,syncing;
+ int page;
  double elapsed,last;
  string candidate;
  Label LabelAt(Control p,string text,int x,int y,int w,int h,int size=10,bool bold=false){
@@ -91,7 +73,7 @@ sealed class SettingsWindow:Form {
   l.SetBounds(x,y,w,h);p.Controls.Add(l);return l;
  }
  Button Btn(Control p,string text,int x,int y,int w,Action click,bool primary=false){
-  var b=new Button{Text=text,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,ForeColor=ink,BackColor=primary?amber:Color.FromArgb(255,255,255)};
+  var b=new SoftButton{Text=text,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,ForeColor=ink,BackColor=primary?amber:Color.FromArgb(255,255,255)};
   b.FlatAppearance.BorderColor=Color.Gainsboro;b.FlatAppearance.BorderSize=p==right?1:0;b.SetBounds(x,y,w,36);b.Click+=(s,e)=>click();p.Controls.Add(b);return b;
  }
  ComboBox Pick(Control p,string[] items,int index,int x,int y,int w,Action<int> change){
@@ -112,7 +94,7 @@ sealed class SettingsWindow:Form {
   n.Controls[0].Visible=false;
   foreach(int increment in new[]{-1,1}){
    int step=increment;
-   var key=new Button{FlatStyle=FlatStyle.Flat,BackColor=mist,ForeColor=ink,Text=step<0?"−":"+",Cursor=Cursors.Hand};
+   var key=new SoftButton{FlatStyle=FlatStyle.Flat,BackColor=mist,ForeColor=ink,Text=step<0?"−":"+",Cursor=Cursors.Hand};
    key.FlatAppearance.BorderSize=0;key.SetBounds(x+(step<0?0:60),y,20,28);
    key.Click+=(s,e)=>{if(step<0)n.DownButton();else n.UpButton();};p.Controls.Add(key);
   }
@@ -144,7 +126,7 @@ sealed class SettingsWindow:Form {
  ComboBox pointer;
  public void Sync(){
   syncing=true;
-  if(pet!=(int)opt.Coat){pet=(int)opt.Coat;SelectAction();}
+  if(pet!=(int)opt.Coat){pet=(int)opt.Coat;pets.Reveal();SelectAction();}
   if(page==0 && sizeBar!=null){sizeBar.Value=opt.Scale;sizeNumber.Value=opt.Scale;pointer.SelectedIndex=(int)opt.Pointer;}
   if(page==1 && !right.ContainsFocus)ShowPage(1);
   syncing=false;
@@ -165,10 +147,10 @@ sealed class SettingsWindow:Form {
   ResumeLayout();
  }
  Button WindowKey(int x,string name,string icon,Action click){
-  var b=new Button{AccessibleName=name,Cursor=Cursors.Hand,BackColor=mist,ForeColor=ink,
+  var b=new SoftButton{Symbol=icon,AccessibleName=name,Cursor=Cursors.Hand,BackColor=mist,ForeColor=ink,
    Font=new Font("Segoe MDL2 Assets",11),FlatStyle=FlatStyle.Flat};
   b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=Color.White;
-  b.Paint+=(s,e)=>Icons.Draw(e.Graphics,icon,new Rectangle(7,5,20,20));b.SetBounds(x,14,34,30);b.Click+=(s,e)=>click();hints.SetToolTip(b,name);left.Controls.Add(b);return b;
+  b.SetBounds(x,14,34,30);b.Click+=(s,e)=>click();hints.SetToolTip(b,name);left.Controls.Add(b);return b;
  }
  public SettingsWindow(Options o,Action<Options> apply){
   opt=o;save=apply;Text="Cat Cursor   /   Settings";Font=new Font("Segoe UI",10);
@@ -192,21 +174,19 @@ sealed class SettingsWindow:Form {
   };
   KeyPreview=true;KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape){if(expanded)Sidebar(false);else Close();}};
   Gallery(true);
-  art.SetBounds(121,128,318,272);art.SizeMode=PictureBoxSizeMode.Zoom;left.Controls.Add(art);
-  pause=Btn(left,"",46,243,42,()=>{
-   paused=!paused;pause.Invalidate();last=clock.Elapsed.TotalMilliseconds;
-   if(paused)SoundFx.StopPreview();
-  },true);
-  pause.Paint+=(s,e)=>Icons.Draw(e.Graphics,paused?"play":"pause",new Rectangle(10,7,22,22));
-  pause.AccessibleName="Play or pause";hints.SetToolTip(pause,pause.AccessibleName);
-  var rotate=Btn(left,"",472,243,42,()=>{angle=(angle+1)%8;Restart();});
-  rotate.Paint+=(s,e)=>Icons.Draw(e.Graphics,"rotate",new Rectangle(10,7,22,22));
-  rotate.AccessibleName="Rotate";hints.SetToolTip(rotate,"Rotate");
-  LabelAt(left,"Animations",25,397,190,40,16,true);
-  status.SetBounds(219,404,314,30);status.TextAlign=ContentAlignment.MiddleRight;status.ForeColor=green;status.AutoEllipsis=true;left.Controls.Add(status);
+  art.SetBounds(20,146,520,354);art.SizeMode=PictureBoxSizeMode.Zoom;left.Controls.Add(art);
+  art.MouseDown+=(s,e)=>{if(e.Button==MouseButtons.Left && String.IsNullOrEmpty(candidate)){dragX=e.X;art.Capture=true;}};
+  art.MouseMove+=(s,e)=>{
+   if(!art.Capture||e.Button!=MouseButtons.Left||!String.IsNullOrEmpty(candidate)||dragX==e.X)return;
+   angle=(angle+(e.X-dragX)*Math.PI/160)%(Math.PI*2);dragX=e.X;
+   revision++;
+   if(cache!=null){art.Image=preview.Image;ClearFrames();}
+  };
+  art.MouseUp+=(s,e)=>art.Capture=false;
+  status.SetBounds(50,472,460,26);status.TextAlign=ContentAlignment.MiddleCenter;status.ForeColor=green;status.Visible=false;left.Controls.Add(status);status.BringToFront();
   Gallery(false);
-  string[] names={"Appearance","Actions","Library"};
-  for(int i=0;i<3;i++){int n=i;tabs[i]=Btn(this,names[i],583+134*i,36,124,()=>ShowPage(n));}
+  string[] names={"Appearance","Actions","Library","Sound"};
+  for(int i=0;i<tabs.Length;i++){int n=i;tabs[i]=Btn(this,names[i],575+105*i,36,103,()=>ShowPage(n));}
   right.SetBounds(586,114,404,452);right.AutoScroll=true;Controls.Add(right);
   SelectAction();ShowPage(0);Sidebar(false);
   Shown+=(s,e)=>{if(tick==null)tick=new System.Threading.Timer(Schedule,null,0,-1);};
@@ -223,13 +203,15 @@ sealed class SettingsWindow:Form {
  }
  void SelectAction(){
   if(motion!=4 && spinning){spinning=false;if(Spin!=null)Spin(false);}
-  foreach(var tile in tiles)tile.Invalidate();
+  pets.Invalidate();motions.Reveal();
   candidate=opt.Slots[Clips.Slot(opt,motion)];Restart();
   if(page==2)ShowPage(2);
  }
  void Restart(){
-  art.Image=null;ClearFrames();clips.Dispose();elapsed=0;paused=false;revision++;lastSoundTime=0;SoundFx.StopPreview();pause.Invalidate();last=clock.Elapsed.TotalMilliseconds;
-  status.Text=String.IsNullOrEmpty(candidate)?QuickMenu.Pets[pet]+"  /  "+Clips.Names[motion]:Path.GetFileNameWithoutExtension(candidate);
+  art.Image=null;ClearFrames();clips.Dispose();elapsed=0;revision++;lastSoundTime=0;SoundFx.StopPreview();last=clock.Elapsed.TotalMilliseconds;
+  status.Visible=false;
+  art.Cursor=String.IsNullOrEmpty(candidate)?Cursors.SizeWE:Cursors.Default;
+  hints.SetToolTip(art,String.IsNullOrEmpty(candidate)?"Drag to rotate":Path.GetFileNameWithoutExtension(candidate));
  }
  bool Crossed(double cycle,double phase){
   return Math.Floor(cycle-phase)>Math.Floor(lastSoundTime-phase);
@@ -237,8 +219,8 @@ sealed class SettingsWindow:Form {
  async void Preview(){
   double now=clock.Elapsed.TotalSeconds;
   if(busy)return;
-  if(paused||!Visible||WindowState==FormWindowState.Minimized){last=now*1000;due=now+.08;Wake();return;}
-  int fps=refresh.Target(art.PointToScreen(new Point(159,136)),now,opt.FrameCap);
+  if(!Visible||WindowState==FormWindowState.Minimized){last=now*1000;due=now+.08;Wake();return;}
+  int fps=refresh.Target(art.PointToScreen(new Point(260,177)),now,opt.FrameCap);
   due=DisplayRate.Next(now,due,fps);
   elapsed+=Math.Max(0,now*1000-last);last=now*1000;
   if(spinning && elapsed>=4000){ToggleSpin();Wake();return;}
@@ -252,7 +234,7 @@ sealed class SettingsWindow:Form {
    if(custom!=null && motion==2 && (Crossed(cycle,.42)||Crossed(cycle,.98)))SoundFx.Play(pet,2,true);
    lastSoundTime=cycle;
    if(custom!=null){if(art.Image!=custom)art.Image=custom;return;}
-   if(!String.IsNullOrEmpty(candidate))status.Text="Unavailable · Showing default";
+   if(!String.IsNullOrEmpty(candidate)){status.Text="Unavailable · Showing default";status.Visible=true;}
    // Cache only short loops, bounded to 16 MiB. Long clips stay time-driven.
    int count=(int)Math.Ceiling(periods[motion]*fps/1000.0);
    int slot=(int)((elapsed%periods[motion])*count/periods[motion]);
@@ -262,18 +244,18 @@ sealed class SettingsWindow:Form {
     if(cache[slot]!=null){art.Image=cache[slot];return;}
    }
    double phaseTime=cache==null?elapsed:(slot+.5)*periods[motion]/count;
-   string cmd=String.Format(System.Globalization.CultureInfo.InvariantCulture,"{0:F2} 128 128 600 600 100 {1} 1 5 1 preview={2}={3}",phaseTime,Clips.Coats[(int)opt.Coat],Clips.Keys[motion],angle*Math.PI/4);
+   string cmd=String.Format(System.Globalization.CultureInfo.InvariantCulture,"{0:F2} 128 128 600 600 100 {1} 1 5 1 preview={2}={3}",phaseTime,Clips.Coats[(int)opt.Coat],Clips.Keys[motion],angle);
    await preview.Render(cmd);
-   if(!stopped&&!paused&&version==revision){
+   if(!stopped&&version==revision){
     if((preview.Motion&512)!=0)SoundFx.Play(pet,motion,true);
     if(cache!=null)art.Image=cache[slot]=(Bitmap)preview.Image.Clone();
     else if(art.Image!=preview.Image)art.Image=preview.Image;else art.Invalidate();}
-  }catch(Exception){if(!stopped){stopped=true;status.Text="Reopen Settings to retry";}}
+  }catch(Exception){if(!stopped){stopped=true;status.Visible=true;status.Text="Reopen Settings to retry";}}
   finally{busy=false;Wake();}
  }
  void ShowPage(int index){
   page=index;
-  for(int i=0;i<3;i++){tabs[i].BackColor=i==index?amber:mist;tabs[i].ForeColor=ink;}
+  for(int i=0;i<tabs.Length;i++){tabs[i].BackColor=i==index?amber:mist;tabs[i].ForeColor=ink;}
   right.SuspendLayout();
   while(right.Controls.Count>0)right.Controls[0].Dispose();
   right.AutoScrollPosition=Point.Empty;
@@ -305,8 +287,16 @@ sealed class SettingsWindow:Form {
    var sleep=Number(right,297,291,0,7200,opt.Sleep,v=>{opt.Sleep=v;Commit();});
    Number(right,297,251,1,3600,opt.Sit,v=>{opt.Sit=v;Commit();sleep.Value=opt.Sleep;});
    sleep.Leave+=(s,e)=>sleep.Value=opt.Sleep;
-   Check("Sound effects",331,opt.SoundEnabled,v=>opt.SoundEnabled=v);
-   Slider("Sound volume (%)",374,0,100,opt.Volume,v=>opt.Volume=v);
+  }else if(index==3){
+   Check("Sound effects",0,opt.SoundEnabled,v=>opt.SoundEnabled=v);
+   Slider("Volume (%)",50,0,100,opt.Volume,v=>opt.Volume=v);
+   LabelAt(right,"Movement",0,136,320,34,13,true);
+   Check("Walk",176,opt.WalkSound,v=>opt.WalkSound=v);
+   Check("Run",217,opt.RunSound,v=>opt.RunSound=v);
+   LabelAt(right,"Paws",0,266,320,34,13,true);
+   Check("Left paw",303,opt.LeftSound,v=>opt.LeftSound=v);
+   Check("Right paw",344,opt.RightSound,v=>opt.RightSound=v);
+   Check("Both paws",385,opt.BothSound,v=>opt.BothSound=v);
   }else Library();
   right.ResumeLayout();
  }
