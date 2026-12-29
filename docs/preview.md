@@ -1,3 +1,47 @@
-# Desktop builds
+# 桌面版开发与验证
 
-Run npm ci from the repository root using Node 24. Run npm run build for shared web assets. On Mac use npm run mac with Command Line Tools. On Windows run npm run icons followed by npm run tauri -w @cat/windows -- build --no-bundle. Run npm test with Edge or set BROWSER=chrome for Chrome. The legacy client keeps its original root entry point.
+开发环境为 Node.js 24 和 npm。所有命令从仓库根目录运行。首次执行 `npm ci`。根目录锁文件覆盖所有工作区。构建脚本使用 npm 提供的本地工具，不要求全局安装 TypeScript、Tauri CLI 或 esbuild。
+
+| 命令 | 用途 |
+| --- | --- |
+| `npm run check` | TypeScript strict 检查及模块依赖检查 |
+| `npm run unit` | 运行行为、帧调度、设置、资源和道具测试 |
+| `npm run build` | 将前端输出到 dist，将临时图集放在 build/art |
+| `npm test` | 检查、单测、构建及浏览器回归，默认使用 Edge |
+| `BROWSER=chrome npm test` | 在 macOS 使用本机 Chrome |
+| `npx playwright-core install webkit` 和 `BROWSER=webkit npm test` | 安装匹配的 WebKit 并验证界面和资源库 |
+
+## macOS
+
+使用 Apple Command Line Tools、AppKit 和 WKWebView。应用沿用原预览版的 Bundle ID。正常启动使用默认 WebKit 数据存储，命令行测试共用隔离的临时存储。应用使用本地临时签名，未公证。
+
+```sh
+npm run mac
+app="build/macos/Cat Cursor Preview.app"
+codesign --verify --deep --strict "$app"
+"$app/Contents/MacOS/CatCursor" --smoke-test
+"$app/Contents/MacOS/CatCursor" --yarn-test
+open "$app"
+```
+
+使用菜单栏图标打开设置或退出。运行新版前请退出已经启动的旧预览，避免两只宠物重叠。构建会使用 Tauri 的图标生成命令，不需要 Rust 编译器。AppKit 是唯一维护的 Mac 窗口实现。
+
+## Windows
+
+[稳定版入口](../legacy/README.md)继续使用 .NET Framework 4.8，在根目录执行 `build.ps1`。新版需要 Rust stable、MSVC 构建工具和 WebView2。两版分别保存配置，使用时只启动一个客户端。
+
+```powershell
+npm.cmd ci
+npm.cmd test
+npm.cmd run icons
+cargo test --manifest-path apps/windows/src-tauri/Cargo.toml --lib
+npm.cmd run tauri -w @cat/windows -- build --no-bundle
+```
+
+新版程序位于 `apps/windows/src-tauri/target/release/cat-cursor.exe`。系统光标为默认值。自定义光标仅限 Windows，测试后检查退出恢复。新版预览包由 CI 构建，不随源码提交。
+
+## 移动端
+
+移动端为实验项目。Android 与 iOS 共用 Tauri 的生成工程入口，平台源文件位于 apps/mobile。详见[手动构建工作流](../.github/workflows/mobile.yml)。不将模拟移动端的浏览器检查视作设备验证。本次 iOS 专项修改仅保留在本地 codex/ios-experiment 分支。
+
+参阅[架构与扩展](architecture.md)和[本地合并检查](merge-readiness.md)。
