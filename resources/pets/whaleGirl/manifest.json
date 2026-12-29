@@ -1,0 +1,15 @@
+{
+  "id": "whaleGirl",
+  "name": "Whale Girl",
+  "version": 1,
+  "renderer": "humanoid",
+  "sheetRow": 7,
+  "crop": [
+    28,
+    6,
+    72
+  ],
+  "actions": "classic",
+  "sounds": "classic",
+  "defaults": {}
+}

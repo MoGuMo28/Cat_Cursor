@@ -1,0 +1,15 @@
+{
+  "id": "pug",
+  "name": "Pug",
+  "version": 1,
+  "renderer": "rig",
+  "sheetRow": 3,
+  "crop": [
+    18,
+    12,
+    84
+  ],
+  "actions": "classic",
+  "sounds": "classic",
+  "defaults": {}
+}

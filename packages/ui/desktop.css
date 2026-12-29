@@ -1,4 +1,4 @@
-body.desktop{color:#1d1b18;font-size:13.33px;--amber:#e9b53a;--mist:#f6f6f3}
+body.desktop{color:var(--ink);font-size:13.33px}
 .desktop main{position:relative;background:var(--mist)}
 .desktop header{position:absolute;top:10px;left:25px;line-height:40px;font-size:21.33px;padding:0;width:calc(100% - 25px)}
 .desktop nav{right:24px;top:16px;gap:12px}
@@ -11,7 +11,7 @@ body.desktop{color:#1d1b18;font-size:13.33px;--amber:#e9b53a;--mist:#f6f6f3}
 .desktop #actions{top:505px;height:112px;gap:10px;align-items:flex-start;padding:3px 5px 0;mask-image:linear-gradient(to right,transparent,#000 32px,#000 528px,transparent)}
 .desktop #pets button,.desktop #actions button{position:relative;border:none;flex:none;display:grid;place-items:center;border-radius:50%;padding:0;overflow:visible;width:38px;height:38px}
 .desktop #actions button{width:78px;height:78px;font-size:0}
-.desktop #actions button::after{content:attr(aria-label);position:absolute;top:81px;line-height:24px;font-size:14px;color:#1d1b18}
+.desktop #actions button::after{content:attr(aria-label);position:absolute;top:81px;line-height:24px;font-size:14px;color:var(--ink)}
 .desktop #pets button.active,.desktop #actions button.active{box-shadow:0 0 0 2px var(--amber);background:cornsilk}
 .desktop #pets canvas,.desktop #actions canvas{width:24px;height:24px;transform:none;pointer-events:none}
 .desktop #actions canvas{width:62px;height:62px;position:absolute}

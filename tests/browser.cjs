@@ -1,10 +1,15 @@
 const {chromium}=require('playwright-core')
 const assert=require('node:assert/strict')
-const url=require('node:url').pathToFileURL(require('path').resolve('dist/index.html')).href
+const url='https://cat.test/index.html'
 ;(async()=>{
  const browser=await chromium.launch({channel:process.env.BROWSER||'msedge',headless:true})
  try{
  const p=await browser.newPage({viewport:{width:1000,height:640}})
+ await p.route('https://cat.test/**',route=>{
+  const file=new URL(route.request().url()).pathname.slice(1)
+  return /^[\w.-]+$/.test(file)&&require('node:fs').existsSync('dist/'+file)
+   ?route.fulfill({path:'dist/'+file}):route.abort()
+ })
  const errors=[]
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
  await p.goto(url)

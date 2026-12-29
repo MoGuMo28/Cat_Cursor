@@ -1,0 +1,12 @@
+{
+  "id": "classic",
+  "cues": {
+    "walk": "Walk",
+    "run": "Run",
+    "pawLeft": "Left",
+    "pawRight": "Right",
+    "pawBoth": "Both"
+  },
+  "stepHz": 190,
+  "pawHz": 340
+}

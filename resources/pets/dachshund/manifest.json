@@ -1,0 +1,15 @@
+{
+  "id": "dachshund",
+  "name": "Dachshund",
+  "version": 1,
+  "renderer": "rig",
+  "sheetRow": 4,
+  "crop": [
+    20,
+    17,
+    78
+  ],
+  "actions": "classic",
+  "sounds": "classic",
+  "defaults": {}
+}

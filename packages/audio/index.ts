@@ -1,3 +1,4 @@
+import {sounds} from '../resources'
 export const sound=(prefs:{Sound:boolean,Volume:number,Walk:boolean,Run:boolean,Left:boolean,Right:boolean,Both:boolean})=>{
  let audio:AudioContext
  return (key:'Walk'|'Run'|'Left'|'Right'|'Both')=>{
@@ -6,7 +7,7 @@ export const sound=(prefs:{Sound:boolean,Volume:number,Walk:boolean,Run:boolean,
   if(audio.state==='suspended')audio.resume()
   const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime
   const walk=key==='Walk'||key==='Run'
-  osc.frequency.setValueAtTime(walk?190:340,t)
+  osc.frequency.setValueAtTime(walk?sounds.stepHz:sounds.pawHz,t)
   osc.frequency.exponentialRampToValueAtTime(walk?380:85,t+.043)
   osc.frequency.exponentialRampToValueAtTime(95,t+.088)
   gain.gain.setValueAtTime(0,t)
@@ -16,4 +17,4 @@ export const sound=(prefs:{Sound:boolean,Volume:number,Walk:boolean,Run:boolean,
  }
 }
 
-export const cues:Record<string,'Walk'|'Run'|'Left'|'Right'|'Both'>={walk:'Walk',run:'Run',pawLeft:'Left',pawRight:'Right',pawBoth:'Both'}
+export const cues=sounds.cues as Record<string,Parameters<ReturnType<typeof sound>>[0]>

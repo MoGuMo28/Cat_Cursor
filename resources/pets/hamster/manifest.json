@@ -1,0 +1,15 @@
+{
+  "id": "hamster",
+  "name": "Hamster",
+  "version": 1,
+  "renderer": "rig",
+  "sheetRow": 5,
+  "crop": [
+    24,
+    18,
+    77
+  ],
+  "actions": "classic",
+  "sounds": "classic",
+  "defaults": {}
+}

@@ -1,0 +1,15 @@
+{
+  "id": "orange",
+  "name": "Ginger cat",
+  "version": 1,
+  "renderer": "rig",
+  "sheetRow": 1,
+  "crop": [
+    19,
+    0,
+    78
+  ],
+  "actions": "classic",
+  "sounds": "classic",
+  "defaults": {}
+}

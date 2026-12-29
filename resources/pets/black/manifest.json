@@ -1,0 +1,15 @@
+{
+  "id": "black",
+  "name": "Black cat",
+  "version": 1,
+  "renderer": "rig",
+  "sheetRow": 0,
+  "crop": [
+    19,
+    0,
+    78
+  ],
+  "actions": "classic",
+  "sounds": "classic",
+  "defaults": {}
+}

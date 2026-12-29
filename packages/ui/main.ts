@@ -1,31 +1,28 @@
+import {Settings,storageKey,definitions} from '../settings'
+import {coats,names,labels,clips,theme} from '../resources'
 import {gallery,windowKeys,styleOption} from './gallery'
 import {yarn} from './yarn'
 import {library,replace} from './library'
-import {renderer,clips,duration} from '../engine'
+import {renderer,duration} from '../engine'
 import {sound,cues} from '../audio'
 import {FrameClock,restFrameLimit} from '../renderer/clock'
 import {game} from './play'
 const $=(id:string)=>document.getElementById(id)!
 const mode=location.search.slice(1)||(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?'mobile':'desktop')
 document.body.className=mode
-const macSettings=mode==='desktop'&&window.catMacPreview
+const desktopSettings=mode==='desktop'
 let updateGallery:undefined|(()=>void)
-if(macSettings)windowKeys()
+if(desktopSettings)windowKeys()
 const invoke=window.__TAURI__?.core.invoke
 const action=(name:string)=>invoke?.('action',{name})
 const windows=/Windows/i.test(navigator.userAgent)
-const store='catcursor.v1'
-const prefs={Cursor:'System',coat:'black',Size:100,Opacity:100,'Sit after (s)':1,'Sleep after (s)':5,
-  Shake:true,Paws:true,'Yarn ball':true,'Use web motion':false,'Max speed':1050,'Delay (ms)':115,
-  'FPS limit (0 = auto)':0,Sound:true,Volume:35,Walk:true,Run:true,Left:true,Right:true,Both:true}
-Object.assign(prefs,JSON.parse(localStorage.getItem(store)||'{}'))
-const coats=['black','orange','dog','pug','dachshund','hamster','rabbit','whaleGirl']
-const names=['Black cat','Ginger cat','Dog','Pug','Dachshund','Hamster','Rabbit','Whale Girl']
-const labels='Idle Walk Run Sit Spin Rest Sleep Wake Left Right Both Dizzy Purr Drag Call Roll'.split(' ')
+const settings=new Settings(localStorage)
+const prefs=settings.values
+for(const [key,value] of Object.entries(theme.tokens))document.documentElement.style.setProperty('--'+key,value)
 const stage=$('stage') as HTMLCanvasElement
 const play=sound(prefs)
-let selected=macSettings?2:0,yaw=0,start=0,preview=mode!=='mobile'
-function save(){if(mode==='desktop'||mode==='menu')action(prefs['Yarn ball']?'ball-on':'ball-off');localStorage.setItem(store,JSON.stringify(prefs))}
+let selected=desktopSettings?clips.indexOf('run'):0,yaw=0,start=0,preview=mode!=='mobile'
+function save(){if(mode==='desktop'||mode==='menu')action(prefs['Yarn ball']?'ball-on':'ball-off')}
 function choose(group:string,i:number){
  Array.from($(group).children).forEach((b,k)=>b.classList.toggle('active',i===k))
 }
@@ -49,17 +46,13 @@ function refresh(){
  if(mode==='menu')document.querySelector('b').textContent=names[coats.indexOf(prefs.coat)]
 }
 window.onstorage=e=>{
- if(e.key===store){Object.assign(prefs,JSON.parse(e.newValue||'{}'));if(!['pet','yarn','float'].includes(mode)){refresh();options()}}
+ if(e.key===storageKey){settings.sync(e.newValue);if(!['pet','yarn','float'].includes(mode)){refresh();options()}}
 }
 let tab=0
-const groups=[
- ['Size','Opacity','Cursor','Use web motion','Max speed','Delay (ms)','FPS limit (0 = auto)'],
- ['Paws','Shake','Yarn ball','Sit after (s)','Sleep after (s)'],
- [],['Sound','Volume','Walk','Run','Left','Right','Both']
-]
+const tabs=['Appearance','Actions','Library','Sound']
 function options(){
  choose('tabs',tab)
- if(tab===2)return library($('options'),prefs.coat,selected,names[coats.indexOf(prefs.coat)]+' / '+labels[selected])
+ if(tab===2)return library($('options'),prefs.coat,clips[selected],names[coats.indexOf(prefs.coat)]+' / '+labels[selected])
  $('options').replaceChildren()
  if(tab===1&&/Android/i.test(navigator.userAgent)&&invoke){
   const note=document.createElement('p')
@@ -73,58 +66,59 @@ function options(){
   }
   $('options').append(note)
  }
- for(const key of groups[tab]){
+ for(const def of definitions){
+  if(def.category!==tabs[tab]||def.requires&&prefs['Use web motion'])continue
+  const key=def.id
   const row=document.createElement('label'),input=document.createElement('input')
   row.append(key)
   if(key==='Cursor'){
    if(mode==='mobile')continue
    const select=document.createElement('select')
-   for(const style of ['Black Dot','Cat Paw','System','Hidden']){
+   for(const style of def.choices!){
     const option=new Option(style,style);option.disabled=!windows&&style!=='System';select.add(option)
    }
    select.value=windows?prefs.Cursor:'System'
    select.onchange=async()=>{
-    try{await invoke?.('cursor',{style:select.value});prefs.Cursor=select.value}
-    catch{prefs.Cursor=select.value='System'}
+    try{await invoke?.('cursor',{style:select.value});settings.set('Cursor',select.value)}
+    catch{settings.set('Cursor',select.value='System')}
     save()
    }
    row.append(select);$('options').append(row);continue
   }
   if(typeof prefs[key]==='boolean'){
    input.type='checkbox';input.checked=prefs[key]
-   input.onchange=()=>{prefs[key]=input.checked;save()}
+   input.onchange=()=>{settings.set(key,input.checked);save();if(key==='Use web motion')options()}
   }else{
-   const slider=['Size','Opacity','Volume'].includes(key)
-   input.type=slider?'range':'number'
-   input.min=key==='Size'?'40':key==='Opacity'?'10':'0'
-   input.max=key==='Size'?'300':slider?'100':key==='Max speed'?'9999':'1000'
-   if(macSettings&&key==='Size')input.max='400'
-   input.value=prefs[key]
+   const slider=def.control==='range'
+   input.type=def.control
+   input.min=String(def.min)
+   input.max=String(def.max)
+   input.value=String(prefs[key])
    const value=document.createElement('strong')
    if(slider){value.textContent=input.value+'%';row.append(value)}
    input.oninput=()=>{
     if(!input.validity.valid||input.value==='')return
-    prefs[key]=+input.value;value.textContent=input.value+'%';save()
+    settings.set(key,+input.value);value.textContent=input.value+'%';save()
    }
   }
   row.append(input);$('options').append(row)
-  if(macSettings)styleOption(row,key,input)
+  if(desktopSettings)styleOption(row,key,input)
  }
 }
 if(mode==='yarn'){yarn(stage,invoke)}else if(mode==='float'){
  document.body.className='pet'
- prefs.coat=coats.includes(location.hash.slice(1))?location.hash.slice(1):'black'
+ settings.set('coat',coats.includes(location.hash.slice(1))?location.hash.slice(1):'black','temporary')
  window.pose=(name:string)=>{selected=Math.max(0,clips.indexOf(name));start=performance.now()}
- prefs.Sound=false
+ settings.set('Sound',false,'temporary')
 }else if(mode!=='pet'){
- coats.forEach((coat,i)=>poster(tile('pets',names[i],()=>{prefs.coat=coat;save();refresh()}),coat,0))
+ coats.forEach((coat,i)=>poster(tile('pets',names[i],()=>{settings.set('coat',coat);save();refresh()}),coat,0))
  if(mode!=='menu')labels.forEach((name,i)=>tile('actions',name,()=>{
    selected=i;preview=true;start=performance.now();choose('actions',i);if(tab===2)options()
  }))
- if(macSettings)updateGallery=gallery(()=>coats.indexOf(prefs.coat))
+ if(desktopSettings)updateGallery=gallery(()=>coats.indexOf(prefs.coat))
  choose('actions',selected);refresh()
  for(const name of ['min','hide','show','quit'])$(name).onclick=()=>action(name)
- $('yarn').onclick=()=>{prefs['Yarn ball']=!prefs['Yarn ball'];save();refresh()}
+ $('yarn').onclick=()=>{settings.set('Yarn ball',!prefs['Yarn ball']);save();refresh()}
  document.querySelector('header').onpointerdown=e=>{
   if(!e.target.closest('button')&&mode!=='mobile')action('drag')
  }
@@ -133,7 +127,7 @@ if(mode==='yarn'){yarn(stage,invoke)}else if(mode==='float'){
   aside.hidden=!aside.hidden;$('prefs').classList.toggle('active',!aside.hidden)
   if(mode!=='mobile')action(aside.hidden?'narrow':'wide')
  }
- ;['Appearance','Actions','Library','Sound'].forEach((name,i)=>{
+ ;tabs.forEach((name,i)=>{
   const b=document.createElement('button');b.textContent=name
   b.onclick=()=>{tab=i;options()};$('tabs').append(b)
  });options()
@@ -155,7 +149,7 @@ if(mode==='yarn'){yarn(stage,invoke)}else if(mode==='float'){
  }
 }
 if(mode==='desktop'){
- if(windows&&invoke&&prefs.Cursor!=='System')invoke('cursor',{style:prefs.Cursor}).catch(()=>{prefs.Cursor='System';save();options()})
+ if(windows&&invoke&&prefs.Cursor!=='System')invoke('cursor',{style:prefs.Cursor}).catch(()=>{settings.set('Cursor','System');save();options()})
  localStorage.removeItem('cat.ball')
  action(prefs['Yarn ball']?'ball-on':'ball-off')
 }
@@ -181,7 +175,7 @@ async function tick(t:number){
    !document.hasFocus()&&mode==='desktop'?restFrameLimit(clip,cap):cap
   if(clock.ready(t,limit)){
    render.preview(elapsed,prefs.coat,clip,yaw)
-   replace(stage,prefs.coat,i,elapsed)
+   replace(stage,prefs.coat,clip,elapsed)
   }
  }
  requestAnimationFrame(tick)

@@ -1,0 +1,12 @@
+{
+  "id": "classic",
+  "tokens": {
+    "amber": "#e9b53a",
+    "mist": "#f6f6f3",
+    "ink": "#1d1b18",
+    "font": "Fredoka",
+    "pill": "22px",
+    "gap": "8px",
+    "icon-size": "20px"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "dog",
+  "name": "Dog",
+  "version": 1,
+  "renderer": "rig",
+  "sheetRow": 2,
+  "crop": [
+    20,
+    12,
+    84
+  ],
+  "actions": "classic",
+  "sounds": "classic",
+  "defaults": {}
+}

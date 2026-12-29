@@ -1,0 +1,7 @@
+{
+  "id": "yarn",
+  "radius": 23,
+  "dragThreshold": 4,
+  "bounce": 0.78,
+  "friction": 2.2
+}

@@ -83,7 +83,7 @@ export function game(mode,stage,p,renderer,invoke,sound,resume){
   }
   const frame=draw.live({time:t,x,y,width:w,height:h,percent:size/2.56,coat:p.coat,sit:p['Sit after (s)'],sleep:p['Sleep after (s)'],shake:p.Shake,events:queue})
   state=frame.state
-  replace(sprite,p.coat,frame.index,t)
+  replace(sprite,p.coat,frame.state,t)
   queue=[]
   if(desktop&&window.catMacPreview&&frame.hit&&!draggingBall){
    await kick(frame.hit.x-offset,frame.hit.y-offset,frame.yaw,frame.hit.side||'left',p.Size*.0116)

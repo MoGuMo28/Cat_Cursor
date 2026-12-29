@@ -1,30 +1,29 @@
-// Match the portrait crops and ribbon geometry in SettingsWindow.cs and LoopStrip.cs.
-const faces=[[19,0,78],[19,0,78],[20,12,84],[18,12,84],[20,17,78],[24,18,77],[18,0,96],[28,6,72]]
+import {pets as catalog,actions as poses,clips} from '../resources'
 export function gallery(currentPet:()=>number){
  const pets=document.querySelectorAll<HTMLCanvasElement>('#pets canvas')
  const strip=document.getElementById('actions')!
  const tiles=Array.from(strip.querySelectorAll('button'))
  const portraits=new Image(),actions=new Image()
  portraits.onload=()=>pets.forEach((c,i)=>{
-  const [x,y,d]=faces[i]
+  const {crop:[x,y,d],sheetRow}=catalog.list()[i]
   c.width=c.height=48
-  c.getContext('2d')!.drawImage(portraits,128*i+x,y,d,d,0,0,48,48)
+  c.getContext('2d')!.drawImage(portraits,128*sheetRow+x,y,d,d,0,0,48,48)
  })
  portraits.src='portraits.png'
  function refresh(){
   if(!actions.naturalWidth)return
-  const pet=currentPet()
+  const pet=catalog.list()[currentPet()].sheetRow
   tiles.forEach((b,i)=>{
    const c=b.querySelector('canvas')!
    c.width=c.height=96
-   c.getContext('2d')!.drawImage(actions,96*i,96*pet,96,96,0,0,96,96)
+   c.getContext('2d')!.drawImage(actions,96*poses[i].legacyIndex,96*pet,96,96,0,0,96,96)
   })
  }
  actions.onload=refresh
  actions.src='actions.png'
  // Keep a single focusable button per action. Move offscreen items across the ends.
  const pitch=88,mid=tiles.length/2
- let center=2
+ let center=clips.indexOf('run')
  function arrange(offset:number){
   tiles.forEach((b,i)=>b.style.order=String((i-center+mid+tiles.length)%tiles.length))
   strip.scrollLeft=(mid+.5)*pitch-strip.clientWidth/2+offset
@@ -51,7 +50,7 @@ export function windowKeys(){
  }
  for(const [id,path] of Object.entries(paths)){
   const button=document.getElementById(id)!
-  button.title=({prefs:'Toggle sidebar',min:'Minimize',hide:'Close'})[id]
+  button.title=({prefs:'Toggle sidebar',min:'Minimize',hide:'Close'})[id]!
   button.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" stroke="#35312b" stroke-width="2" stroke-linecap="round">'+path+'</svg>'
  }
  window.addEventListener('keydown',e=>{
@@ -60,7 +59,7 @@ export function windowKeys(){
 }
 
 export function styleOption(row:HTMLLabelElement,key:string,input:HTMLInputElement){
- const names={'Max speed':'Max speed (px/s)',Paws:'Paw on click',Shake:'React to shaking','Yarn ball':'Show yarn ball',
+ const names:Record<string,string>={'Max speed':'Max speed (px/s)',Paws:'Paw on click',Shake:'React to shaking','Yarn ball':'Show yarn ball',
   'Sleep after (s)':'Lie down after (s, 0 = off)',Sound:'Sound effects',Left:'Left paw',Right:'Right paw',Both:'Both paws'}
  row.firstChild!.textContent=names[key]||key
  const heading={Paws:'Mouse','Sit after (s)':'Rest',Walk:'Movement',Left:'Paws'}[key]

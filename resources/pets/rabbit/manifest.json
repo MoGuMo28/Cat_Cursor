@@ -1,0 +1,15 @@
+{
+  "id": "rabbit",
+  "name": "Rabbit",
+  "version": 1,
+  "renderer": "rig",
+  "sheetRow": 6,
+  "crop": [
+    18,
+    0,
+    96
+  ],
+  "actions": "classic",
+  "sounds": "classic",
+  "defaults": {}
+}

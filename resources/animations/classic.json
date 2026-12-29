@@ -1,0 +1,82 @@
+[
+  {
+    "id": "idle",
+    "label": "Idle",
+    "legacyIndex": 0
+  },
+  {
+    "id": "walk",
+    "label": "Walk",
+    "legacyIndex": 1
+  },
+  {
+    "id": "run",
+    "label": "Run",
+    "legacyIndex": 2
+  },
+  {
+    "id": "sit",
+    "label": "Sit",
+    "legacyIndex": 3
+  },
+  {
+    "id": "loading",
+    "label": "Spin",
+    "legacyIndex": 4
+  },
+  {
+    "id": "lieDown",
+    "label": "Rest",
+    "legacyIndex": 5
+  },
+  {
+    "id": "sleep",
+    "label": "Sleep",
+    "legacyIndex": 6
+  },
+  {
+    "id": "wake",
+    "label": "Wake",
+    "legacyIndex": 7
+  },
+  {
+    "id": "pawLeft",
+    "label": "Left",
+    "legacyIndex": 8
+  },
+  {
+    "id": "pawRight",
+    "label": "Right",
+    "legacyIndex": 9
+  },
+  {
+    "id": "pawBoth",
+    "label": "Both",
+    "legacyIndex": 10
+  },
+  {
+    "id": "spinFall",
+    "label": "Dizzy",
+    "legacyIndex": 11
+  },
+  {
+    "id": "purr360",
+    "label": "Purr",
+    "legacyIndex": 12
+  },
+  {
+    "id": "stretch",
+    "label": "Drag",
+    "legacyIndex": 13
+  },
+  {
+    "id": "meow",
+    "label": "Call",
+    "legacyIndex": 14
+  },
+  {
+    "id": "roll",
+    "label": "Roll",
+    "legacyIndex": 15
+  }
+]
