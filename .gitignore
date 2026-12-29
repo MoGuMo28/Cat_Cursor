@@ -15,6 +15,3 @@ assets/portraits.png
 
 /build/
 /dist/
-/app/dist/
-/app/src-tauri/target/
-/app/src-tauri/icons/
