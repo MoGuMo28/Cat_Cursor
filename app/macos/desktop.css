@@ -1,0 +1,37 @@
+body.desktop{color:#1d1b18;font-size:13.33px;--amber:#e9b53a;--mist:#f6f6f3}
+.desktop main{position:relative;background:var(--mist)}
+.desktop header{position:absolute;top:10px;left:25px;line-height:40px;font-size:21.33px;padding:0;width:calc(100% - 25px)}
+.desktop nav{right:24px;top:16px;gap:12px}
+.desktop nav button{width:30px;height:26px;background:var(--mist);display:grid;place-items:center;border:1px solid #ddd}
+.desktop nav #prefs{background:white;border-color:transparent}
+.desktop nav #prefs.active,.desktop #tabs button.active{background:var(--amber)}
+.desktop nav button:hover,.desktop nav #prefs:hover,.desktop #tabs button:hover{border-color:goldenrod}
+.desktop #pets,.desktop #actions{position:absolute;width:560px;padding:0;overflow-y:hidden;overflow-anchor:none}
+.desktop #pets{top:58px;height:84px;gap:16px;justify-content:center}
+.desktop #actions{top:505px;height:112px;gap:10px;align-items:flex-start;padding:3px 5px 0;mask-image:linear-gradient(to right,transparent,#000 32px,#000 528px,transparent)}
+.desktop #pets button,.desktop #actions button{position:relative;border:none;flex:none;display:grid;place-items:center;border-radius:50%;padding:0;overflow:visible;width:38px;height:38px}
+.desktop #actions button{width:78px;height:78px;font-size:0}
+.desktop #actions button::after{content:attr(aria-label);position:absolute;top:81px;line-height:24px;font-size:14px;color:#1d1b18}
+.desktop #pets button.active,.desktop #actions button.active{box-shadow:0 0 0 2px var(--amber);background:cornsilk}
+.desktop #pets canvas,.desktop #actions canvas{width:24px;height:24px;transform:none;pointer-events:none}
+.desktop #actions canvas{width:62px;height:62px;position:absolute}
+.desktop #stage{position:absolute;top:146px;width:520px;height:354px;cursor:ew-resize}
+.desktop aside{padding:60px 0 0 15px;overflow:hidden}
+.desktop #tabs{gap:6px;padding:2px;width:418px}
+.desktop #tabs button{background:var(--mist);height:32px;border:1px solid transparent;padding:0}
+.desktop #options{margin:22px 0 0 11px;width:404px;height:452px;overflow:auto;padding:0 18px 0 0}
+.desktop label{padding:0 3px;height:45px;gap:0}
+.desktop label:has(select),.desktop label:has(input[type=range]){font-size:14.67px;font-weight:bold}
+.desktop label:has(input[type=range]){height:84px;align-content:flex-start;line-height:28px}
+.desktop input[type=range]{margin:23px 7px 0;background:linear-gradient(to right,var(--amber) var(--progress),#dcdcdc var(--progress))}
+.desktop input[type=range]::-webkit-slider-thumb{border-color:var(--amber)}
+.desktop select{appearance:none;width:210px;height:36px;font-size:13.33px;font-weight:normal;background:whitesmoke;border-radius:18px}
+.desktop label:has(select)::after{content:"";position:absolute;right:55px;width:7px;height:7px;border:solid #35312b;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.desktop input[type=checkbox]{margin:0;width:43px;height:22px}
+.desktop input[type=checkbox]:before{width:16px;height:16px}
+.desktop input[type=checkbox]:checked:before{transform:translateX(21px)}
+.desktop .stepper{display:flex;background:var(--mist);border-radius:14px;margin-right:6px}
+.desktop .stepper button,.desktop .stepper input{width:20px;height:28px;padding:0;background:transparent;text-align:center}
+.desktop .stepper input{width:40px;cursor:text}
+.desktop input::-webkit-inner-spin-button{appearance:none}
+.desktop #options h3{font-size:18px;margin:8px 0}

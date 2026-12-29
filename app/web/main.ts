@@ -1,3 +1,4 @@
+import {gallery,windowKeys,styleOption} from '../macos/gallery'
 import {yarn} from './yarn'
 import {library,replace} from './library'
 import createRenderer from '../../src/frame'
@@ -6,6 +7,9 @@ import {game,restFrameLimit} from './play'
 const $=(id:string)=>document.getElementById(id)!
 const mode=location.search.slice(1)||(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?'mobile':'desktop')
 document.body.className=mode
+const macSettings=mode==='desktop'&&window.catMacPreview
+let updateGallery:undefined|(()=>void)
+if(macSettings)windowKeys()
 const invoke=window.__TAURI__?.core.invoke
 const action=(name:string)=>invoke?.('action',{name})
 const windows=/Windows/i.test(navigator.userAgent)
@@ -38,7 +42,7 @@ const sound=()=>{
  }
 }
 const play=sound()
-let selected=0,yaw=0,start=0,preview=mode!=='mobile'
+let selected=macSettings?2:0,yaw=0,start=0,preview=mode!=='mobile'
 function save(){if(mode==='desktop'||mode==='menu')action(prefs['Yarn ball']?'ball-on':'ball-off');localStorage.setItem(store,JSON.stringify(prefs))}
 function choose(group:string,i:number){
  Array.from($(group).children).forEach((b,k)=>b.classList.toggle('active',i===k))
@@ -57,7 +61,8 @@ function poster(c,coat,i){
 function refresh(){
  choose('pets',coats.indexOf(prefs.coat))
  $('yarn').classList.toggle('active',prefs['Yarn ball'])
- $('actions').querySelectorAll('canvas').forEach((c,i)=>poster(c,prefs.coat,i))
+ if(updateGallery)updateGallery()
+ else $('actions').querySelectorAll('canvas').forEach((c,i)=>poster(c,prefs.coat,i))
  if(tab===2)options()
  if(mode==='menu')document.querySelector('b').textContent=names[coats.indexOf(prefs.coat)]
 }
@@ -111,6 +116,7 @@ function options(){
    input.type=slider?'range':'number'
    input.min=key==='Size'?'40':key==='Opacity'?'10':'0'
    input.max=key==='Size'?'300':slider?'100':key==='Max speed'?'9999':'1000'
+   if(macSettings&&key==='Size')input.max='400'
    input.value=prefs[key]
    const value=document.createElement('strong')
    if(slider){value.textContent=input.value+'%';row.append(value)}
@@ -120,6 +126,7 @@ function options(){
    }
   }
   row.append(input);$('options').append(row)
+  if(macSettings)styleOption(row,key,input)
  }
 }
 if(mode==='yarn'){yarn(stage,invoke)}else if(mode==='float'){
@@ -132,7 +139,8 @@ if(mode==='yarn'){yarn(stage,invoke)}else if(mode==='float'){
  if(mode!=='menu')labels.forEach((name,i)=>tile('actions',name,()=>{
    selected=i;preview=true;start=performance.now();choose('actions',i);if(tab===2)options()
  }))
- choose('actions',0);refresh()
+ if(macSettings)updateGallery=gallery(()=>coats.indexOf(prefs.coat))
+ choose('actions',selected);refresh()
  for(const name of ['min','hide','show','quit'])$(name).onclick=()=>action(name)
  $('yarn').onclick=()=>{prefs['Yarn ball']=!prefs['Yarn ball'];save();refresh()}
  document.querySelector('header').onpointerdown=e=>{
@@ -153,7 +161,7 @@ if(mode==='yarn'){yarn(stage,invoke)}else if(mode==='float'){
  }
  for(const id of ['pets','actions']){
   const el=$(id)
-  el.onwheel=e=>{el.scrollLeft+=e.deltaY}
+  el.onwheel=e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();el.scrollLeft+=e.deltaY}}
   let down=false,x=0,moved=false
   el.onpointerdown=e=>{if(e.pointerType==='mouse'){down=true;x=e.clientX}moved=false}
   el.onpointermove=e=>{

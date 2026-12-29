@@ -20,6 +20,19 @@ The browser smoke suite uses Edge. It exercises the shared renderer for all eigh
 
 On an Apple Silicon Mac, install the aarch64-apple-darwin Rust target and run npm run tauri build -- --target aarch64-apple-darwin --bundles app. The transparent overlay uses the macOS private API setting. This preview uses the system cursor on Mac. The build is intended for direct testing, without notarization.
 
+## Native macOS preview
+
+For a local AppKit and WKWebView build with Node 24 and the macOS Command Line Tools, run these commands in app/. This preview uses the shared web renderer with a separate bundle identifier and preferences. It does not require Rust.
+
+    npm ci --prefix ..
+    npm ci
+    bash macos/build.sh
+    preview="src-tauri/target/mac-preview/Cat Cursor Preview.app"
+    "$preview/Contents/MacOS/CatCursor" --smoke-test
+    open "$preview"
+
+The smoke test briefly opens the desktop windows, checks pet rendering, input polling, click-through configuration and settings expansion, then exits. Click the menu bar icon for Settings or Quit. The app is signed locally for development and is not notarized.
+
 ## Mobile
 
 Use the mobile jobs in ../.github/workflows/cat-cross.yml for the complete command order. Regenerate platform projects with the pinned CLI, then apply the platform files before building. Generated native projects are ignored.

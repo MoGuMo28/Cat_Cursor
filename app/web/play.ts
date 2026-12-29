@@ -48,9 +48,17 @@ export function game(mode,stage,p,renderer,invoke,sound,resume){
   const offset=desktop?50000:0
   let w=desktop?100000:stage.clientWidth,h=desktop?100000:stage.clientHeight
   if(!w||!h)return
+  let draggingBall=false
+  const kick=(x,y,yaw,side,scale)=>invoke('kick',{x,y,yaw,side,scale})
   if(desktop){
-   const [mx,my,b,dpi]=await invoke('input',pos!==sent?pos:{x:null,y:null,size:0})
+   const [mx,my,b,dpi,events=[],dragging=false]=await invoke('input',pos!==sent?pos:{x:null,y:null,size:0})
    sent=pos
+   draggingBall=dragging
+   for(const event of events){
+    if(event!=='tap')queue.push(event)
+    else if(p.Paws)queue.push('left')
+    else await kick(mx,my,0,'left',1.16)
+   }
    if(mx+offset!==tx||my+offset!==ty||buttons!==b||queue.length)quietSince=t
    scale=dpi
    tx=mx+offset;ty=my+offset
@@ -66,7 +74,7 @@ export function game(mode,stage,p,renderer,invoke,sound,resume){
   }
   x??=tx;y??=ty
   const dist=Math.hypot(tx-x,ty-y)
-  const k=p['Use web motion']||touch?.kind==='drag'?1:Math.min(1,dt/Math.max(1,p['Delay (ms)']),p['Max speed']*dt/1000/Math.max(.01,dist))
+  const k=draggingBall||p['Use web motion']||touch?.kind==='drag'?1:Math.min(1,dt/Math.max(1,p['Delay (ms)']),p['Max speed']*dt/1000/Math.max(.01,dist))
   x+=dist<1?tx-x:(tx-x)*k;y+=dist<1?ty-y:(ty-y)*k
   const size=Math.round(256*p.Size*scale/100)
   if(desktop){
@@ -81,6 +89,9 @@ export function game(mode,stage,p,renderer,invoke,sound,resume){
   state=frame.state
   replace(sprite,p.coat,frame.index,t)
   queue=[]
+  if(desktop&&window.catMacPreview&&frame.hit&&!draggingBall){
+   await kick(frame.hit.x-offset,frame.hit.y-offset,frame.yaw,frame.hit.side||'left',p.Size*.0116)
+  }
   if(frame.step)sound(frame.state==='run'?'Run':'Walk')
   if(frame.strike)sound(({left:'Left',right:'Right',both:'Both'})[frame.hit.side])
   ctx.clearRect(0,0,stage.width,stage.height)
