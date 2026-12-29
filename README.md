@@ -1,3 +1,11 @@
+# Cat Cursor Next · cross-platform
+
+[Windows x64 预览版](app/CatCursor-Windows-x64.zip) · [构建和测试说明](app/README.md)
+
+新版位于 app 目录。请先退出旧版，再解压运行 CatCursor-Next.exe。两个版本各自保存设置。Mac 和移动端仍需构建与实机验证。
+
+---
+
 # Cat_Cursor
 
 Windows 桌面跟随小猫。右键托盘图标，选择 Settings 调整速度、外观及互动。Ctrl + Alt + C 切换系统光标，退出后恢复。

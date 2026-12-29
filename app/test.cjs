@@ -16,12 +16,35 @@ const url=require('node:url').pathToFileURL(require('path').resolve('dist/index.
  }
  await p.click('#prefs')
  await p.screenshot({path:require('path').join(require('os').tmpdir(),'cat-cross.png')})
+ await p.getByText('Library',{exact:true}).click()
+ await p.locator('input[type=file]').setInputFiles('../assets/tray.png')
+ await p.getByText('Applied',{exact:true}).waitFor({timeout:3000})
+ await p.getByText('Restore original').click()
+ await p.getByText('Restored',{exact:true}).waitFor({timeout:3000})
  await p.goto(url+'?menu')
  await p.click('#yarn')
  await p.goto(url+'?mobile')
  await p.setViewportSize({width:390,height:760})
  await p.mouse.move(140,260);await p.mouse.down();await p.mouse.move(260,290,{steps:5});await p.mouse.up()
  await p.waitForTimeout(300)
+ const painted=()=>p.locator('#stage').evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v))
+ assert(await painted())
+ await p.goto(url+'?float#rabbit')
+ await p.evaluate(()=>window.pose('stretch'));await p.waitForTimeout(200)
+ assert(await painted())
+ await p.addInitScript(()=>{
+  window.framesSeen=[]
+  window.__TAURI__={core:{invoke:async(cmd,pos)=>{
+   if(cmd==='input'){
+    const i=window.framesSeen.push(pos)
+    return [400+i*3,200,i<5?1:i<8?5:0,1]
+   }
+  }}}
+ })
+ await p.goto(url+'?pet')
+ await p.waitForFunction(()=>window.framesSeen.length>10,null,{timeout:4000})
+ assert(await painted())
+ assert.equal(await p.evaluate(()=>window.framesSeen.find(v=>v.size)?.size),256)
  assert.deepEqual(errors,[])
  console.log('8 pets x 16 poses, settings, tray and mobile smoke passed')
  }finally{await browser.close()}

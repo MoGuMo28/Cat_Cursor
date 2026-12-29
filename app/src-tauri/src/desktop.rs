@@ -25,16 +25,26 @@ pub fn input(window:WebviewWindow,x:Option<i32>,y:Option<i32>,size:u32)->Result<
             let pos=PhysicalPosition::new(x,y);
             if window.outer_position().ok()!=Some(pos){let _=window.set_position(pos);}
             if window.inner_size().ok().map(|s|s.width)!=Some(size){let _=window.set_size(PhysicalSize::new(size,size));}
-            if window.is_visible().ok()==Some(false){let _=window.show();}
         }
     }
-    Ok((p.x,p.y,buttons(),window.scale_factor().unwrap_or(1.0)))
+    let b=buttons();
+    #[cfg(windows)]
+    let b=b|if crate::win::dragging(b&1!=0){4}else{0};
+    Ok((p.x,p.y,b,window.scale_factor().unwrap_or(1.0)))
+}
+
+#[tauri::command]
+pub fn move_ball(window:WebviewWindow,x:i32,y:i32){
+    if window.label()=="yarn"{let _=window.set_position(PhysicalPosition::new(x,y));}
 }
 
 #[tauri::command]
 pub fn action(window:WebviewWindow,name:String){
     let app=window.app_handle();
     match name.as_str(){
+        "ball-on"|"ball-off"=>if let Some(ball)=app.get_webview_window("yarn"){
+            if name=="ball-on"{let _=ball.show();}else{let _=ball.hide();}
+        },
         "drag"=>{let _=window.start_dragging();}
         "hide"=>{let _=window.hide();}
         "min"=>{let _=window.minimize();}
@@ -54,13 +64,22 @@ pub fn action(window:WebviewWindow,name:String){
     }
 }
 pub fn setup(app:&mut App)->Result<(),Box<dyn std::error::Error>>{
+    #[cfg(windows)]
+    crate::win::hooks();
     let main=app.get_webview_window("main").unwrap();
     let hide=main.clone();
     main.on_window_event(move |e|if let tauri::WindowEvent::CloseRequested{api,..}=e{api.prevent_close();let _=hide.hide();});
     let pet=WebviewWindowBuilder::new(app,"pet",WebviewUrl::App("index.html?pet".into()))
         .transparent(true).decorations(false).shadow(false).always_on_top(true).skip_taskbar(true)
-        .focused(false).visible(false).inner_size(256.,256.).build()?;
+        .focused(false).focusable(false).visible(true).inner_size(256.,256.).build()?;
     pet.set_ignore_cursor_events(true)?;
+    let ball=WebviewWindowBuilder::new(app,"yarn",WebviewUrl::App("index.html?yarn".into()))
+        .transparent(true).decorations(false).shadow(false).always_on_top(true).skip_taskbar(true)
+        .focused(false).visible(false).resizable(false).inner_size(56.,56.).build()?;
+    if let Some(m)=main.current_monitor()?{
+        let a=m.work_area();
+        ball.set_position(PhysicalPosition::new(a.position.x+100,a.position.y+a.size.height as i32-155))?;
+    }
     let menu=WebviewWindowBuilder::new(app,"menu",WebviewUrl::App("index.html?menu".into()))
         .decorations(false).always_on_top(true).skip_taskbar(true).visible(false).resizable(false)
         .inner_size(288.,322.).build()?;
@@ -79,4 +98,13 @@ pub fn setup(app:&mut App)->Result<(),Box<dyn std::error::Error>>{
             }
         }).build(app)?;
     Ok(())
+}
+
+#[tauri::command]
+pub fn cursor(window:WebviewWindow,style:String)->Result<(),String>{
+    if window.label()!="main"{return Err("settings only".into())}
+    #[cfg(windows)]
+    return crate::win::cursor(&style);
+    #[cfg(not(windows))]
+    if style=="System"{Ok(())}else{Err("System cursor in use".into())}
 }
