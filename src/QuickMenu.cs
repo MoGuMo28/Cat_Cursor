@@ -57,6 +57,7 @@ sealed class QuickMenu:Form {
    g.DrawRectangle(pen,0,0,Width-1,Height-1);
    foreach(int y in new[]{154,211})g.DrawLine(pen,16,y,272,y);
   }
+  g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAlias;
   using(var f=new Font(Theme.Typeface,17,FontStyle.Bold))
   using(var b=new SolidBrush(ForeColor))g.DrawString(Text,f,b,16,23);
   g.DrawString(Pets[(int)opt.Coat],Font,Brushes.DimGray,19,60);

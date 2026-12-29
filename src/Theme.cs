@@ -3,7 +3,21 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
+sealed class SoftLabel:Label {
+ protected override void OnPaint(PaintEventArgs e){
+  Theme.DrawText(e.Graphics,Text,Font,ClientRectangle,ForeColor,
+   TextAlign==ContentAlignment.MiddleRight?StringAlignment.Far:StringAlignment.Near);
+ }
+}
+
 static class Theme {
+ // Grayscale coverage keeps small text free of RGB subpixel fringes.
+ public static void DrawText(Graphics g,string text,Font font,Rectangle bounds,Color color,StringAlignment align){
+  g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAlias;
+  using(var format=new StringFormat(StringFormatFlags.NoWrap){
+   Alignment=align,LineAlignment=StringAlignment.Center,Trimming=StringTrimming.EllipsisCharacter})
+  using(var brush=new SolidBrush(color))g.DrawString(text,font,brush,bounds,format);
+ }
  static readonly System.Drawing.Text.PrivateFontCollection fonts=new System.Drawing.Text.PrivateFontCollection();
  public static readonly FontFamily Typeface;
  [System.Runtime.InteropServices.DllImport("gdi32.dll")]
@@ -68,8 +82,8 @@ sealed class ChoiceButton:Button {
    g.FillPath(Brushes.WhiteSmoke,path);
    if(Focused)g.DrawPath(Pens.Goldenrod,path);
   }
-  TextRenderer.DrawText(g,Text,Font,new Rectangle(15,0,Width-48,Height),ForeColor,
-   TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
+  Theme.DrawText(g,Text,Font,new Rectangle(15,0,Width-48,Height),ForeColor,
+   StringAlignment.Near);
   using(var pen=new Pen(ForeColor,1.8f)){
    pen.StartCap=pen.EndCap=LineCap.Round;pen.LineJoin=LineJoin.Round;
    g.DrawLines(pen,new[]{new Point(Width-25,15),new Point(Width-20,20),new Point(Width-15,15)});

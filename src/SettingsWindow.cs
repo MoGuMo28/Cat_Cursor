@@ -37,7 +37,7 @@ sealed class SettingsWindow:Form {
  readonly Panel left=new Panel(),right=new Panel();
  readonly PictureBox art=new PictureBox();
  readonly Button[] tabs=new Button[4];
- readonly Label status=new Label();
+ readonly Label status=new SoftLabel();
 
  int pet,motion=2;
  static readonly Bitmap portraits=new Bitmap(typeof(SettingsWindow).Assembly.GetManifestResourceStream("pets.png"));
@@ -82,7 +82,7 @@ sealed class SettingsWindow:Form {
  double elapsed,last;
  string candidate;
  Label LabelAt(Control p,string text,int x,int y,int w,int h,int size=10,bool bold=false){
-  var l=new Label{Text=text,ForeColor=ink,TextAlign=ContentAlignment.MiddleLeft,Font=new Font(Font.FontFamily,size,bold?FontStyle.Bold:FontStyle.Regular),AutoEllipsis=true};
+  var l=new SoftLabel{Text=text,ForeColor=ink,TextAlign=ContentAlignment.MiddleLeft,Font=new Font(Font.FontFamily,size,bold?FontStyle.Bold:FontStyle.Regular),AutoEllipsis=true};
   l.SetBounds(x,y,w,h);p.Controls.Add(l);if(p==right)Chrome.Drag(this,l);return l;
  }
  Button Btn(Control p,string text,int x,int y,int w,Action click,bool primary=false){
@@ -110,10 +110,11 @@ sealed class SettingsWindow:Form {
   n.ValueChanged+=(s,e)=>{if(!syncing)change((int)n.Value);};group.Controls.Add(n);n.SendToBack();return n;
  }
  void Check(string text,int y,bool state,Action<bool> change){
-  var box=new CheckBox{Checked=state,Text=text,ForeColor=ink,Appearance=Appearance.Button,TextAlign=ContentAlignment.MiddleLeft,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand};
+  var box=new CheckBox{Checked=state,AccessibleName=text,ForeColor=ink,Appearance=Appearance.Button,TextAlign=ContentAlignment.MiddleLeft,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand};
   box.FlatAppearance.BorderSize=0;box.FlatAppearance.CheckedBackColor=Color.White;box.FlatAppearance.MouseOverBackColor=mist;
   box.Paint+=(s,e)=>{
    var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+   Theme.DrawText(g,text,box.Font,new Rectangle(4,0,330,32),ink,StringAlignment.Near);
    using(var fill=new SolidBrush(box.Checked?amber:Color.LightGray)){
     g.FillEllipse(fill,338,5,22,22);g.FillRectangle(fill,349,5,21,22);g.FillEllipse(fill,359,5,22,22);
     g.FillEllipse(Brushes.White,box.Checked?362:341,8,16,16);

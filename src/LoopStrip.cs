@@ -20,7 +20,7 @@ sealed class SoftButton : Button {
     using(var pen=new Pen(hover||Focused&&ShowFocusCues?Color.Goldenrod:Color.Gainsboro))g.DrawPath(pen,path);
   }
   if(Symbol!=null)Icons.Draw(g,Symbol,new Rectangle((Width-20)/2,(Height-20)/2,20,20));
-  else TextRenderer.DrawText(g,Text,Font,ClientRectangle,ForeColor,TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter);
+  else Theme.DrawText(g,Text,Font,ClientRectangle,ForeColor,StringAlignment.Center);
  }
 }
 
