@@ -9,15 +9,15 @@ sealed class QuickMenu:Form {
  readonly ToolTip hints=new ToolTip();
  readonly Options opt;
  Button Item(int x,int y,int w,int h,string title,Action click){
-  var b=new Button{FlatStyle=FlatStyle.Flat,Text=title,Cursor=Cursors.Hand,AccessibleName=title};
+  var b=new Button{FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,AccessibleName=title};
   b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=Color.White;
   b.SetBounds(x,y,w,h);b.Click+=(s,e)=>{click();if(!IsDisposed)Invalidate(true);};Controls.Add(b);return b;
  }
  void Row(int y,string glyph,string title,Func<bool> state,Action click){
   var b=Item(9,y,270,44,title,click);
-  b.Padding=new Padding(44,0,0,0);b.TextAlign=ContentAlignment.MiddleLeft;
   b.Paint+=(s,e)=>{
    var g=e.Graphics;g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+   Theme.DrawText(g,title,b.Font,new Rectangle(46,0,160,b.Height),b.ForeColor,StringAlignment.Near);
    Icons.Draw(g,glyph,new Rectangle(12,11,22,22));
    if(state!=null){bool enabled=state();
     int x=214;
@@ -41,7 +41,8 @@ sealed class QuickMenu:Form {
    int k=i;
    var b=Item(12+i*33,104,32,42,"",()=>{o.Coat=(Pet)k;apply();});
    b.AccessibleName=Pets[i];hints.SetToolTip(b,Pets[i]);
-   b.Paint+=(s,e)=>{e.Graphics.DrawImage(atlas,new Rectangle(1,4,30,30),128*k,0,128,128,GraphicsUnit.Pixel);
+   b.Paint+=(s,e)=>{e.Graphics.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+    e.Graphics.DrawImage(atlas,new Rectangle(1,4,30,30),128*k,0,128,128,GraphicsUnit.Pixel);
     if((int)o.Coat==k)using(var brush=new SolidBrush(amber))e.Graphics.FillRectangle(brush,5,39,22,2);};
   }
   Row(161,"yarn","Yarn ball",()=>o.YarnBall,yarn);
