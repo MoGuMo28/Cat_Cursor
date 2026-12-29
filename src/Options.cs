@@ -5,7 +5,13 @@ using System.ComponentModel;
 using System.IO;
 using System.Xml.Serialization;
 
-public enum PointerStyle { 箭头, 金点, 隐藏, 系统默认 }
+// Preserve the original settings.xml values while changing the display order.
+public enum PointerStyle {
+ [XmlEnum("金点")] BlackDot,
+ [XmlEnum("箭头")] CatPaw,
+ [XmlEnum("系统默认")] SystemCursor,
+ [XmlEnum("隐藏")] Hidden
+}
 public enum Pet { 黑猫, 橘猫, 棕狗, 巴哥犬, 腊肠犬, 金丝熊, 灰兔, WhaleGirl }
 public class Options {
  public Pet Coat {get;set;}
@@ -31,7 +37,7 @@ public class Options {
  public bool WebMotion {get;set;}
  public bool WheelResize {get;set;}
  public string[] Slots=new string[Clips.Coats.Length*16];
- public Options(){WalkSound=RunSound=LeftSound=RightSound=BothSound=SoundEnabled=true;Volume=35;WebMotion=false;Pointer=PointerStyle.金点;YarnBall=true;WheelResize=true;Speed=1050;Lag=115;Scale=100;Opacity=100;Paws=Roll=Shake=true;Sit=1;Sleep=5;}
+ public Options(){WalkSound=RunSound=LeftSound=RightSound=BothSound=SoundEnabled=true;Volume=35;WebMotion=false;Pointer=PointerStyle.BlackDot;YarnBall=true;WheelResize=true;Speed=1050;Lag=115;Scale=100;Opacity=100;Paws=Roll=Shake=true;Sit=1;Sleep=5;}
  static string path=Path.Combine(Application.StartupPath,"settings.xml");
  static XmlSerializer serializer=new XmlSerializer(typeof(Options));
  public void Normalize(){

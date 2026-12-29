@@ -116,29 +116,24 @@ class Cat : Overlay {
    if(options.YarnBall)yarn.Place(Cursor.Position);else yarn.Hide();
   }
 
-  if(guarded && hidden!=(options.Pointer!=PointerStyle.系统默认))ChangeCursor(!hidden);
+  if(guarded && hidden!=(options.Pointer!=PointerStyle.SystemCursor))ChangeCursor(!hidden);
   using(var g=Graphics.FromImage(arrow)){
    g.Clear(Color.Transparent);
-   g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-   if(options.Pointer==PointerStyle.箭头){
-    var shape=new[]{new Point(1,1),new Point(2,22),new Point(7,17),new Point(11,26),new Point(15,24),new Point(11,15),new Point(19,15)};
-    g.FillPolygon(Brushes.White,shape);g.DrawPolygon(Pens.Black,shape);
-   }else if(options.Pointer==PointerStyle.金点){
-    g.FillEllipse(Brushes.Black,0,0,9,9);g.FillEllipse(Brushes.Gold,1,1,7,7);
-   }
+   Theme.DrawCursor(g,options.Pointer);
   }
   UpdatePointer(Cursor.Position);
   try{options.Save();}catch(System.IO.IOException){tray.ShowBalloonTip(2000,"Cat Cursor","Could not save settings.",ToolTipIcon.Warning);}
  }
  [DllImport("user32")] static extern bool SetWindowPos(IntPtr window,IntPtr after,int x,int y,int width,int height,uint flags);
+ int PointerOffset {get{return options.Pointer==PointerStyle.CatPaw?10:5;}}
  void UpdatePointer(Point mouse){
   lastPointer=mouse;
-  int offset=options.Pointer==PointerStyle.金点?4:1;
+  int offset=PointerOffset;
   pointer.PaintAt(arrow,new Point(mouse.X-offset,mouse.Y-offset),shellCursor.Active?0:100);
   SetWindowPos(pointer.Handle,Handle,0,0,0,0,0x213);
  }
  void SwitchPointer(){
-  options.Pointer=hidden?PointerStyle.系统默认:PointerStyle.箭头;
+  options.Pointer=hidden?PointerStyle.SystemCursor:PointerStyle.BlackDot;
   Apply(options);
   if(settings!=null && !settings.IsDisposed)settings.Sync();
  }
@@ -331,7 +326,7 @@ class Cat : Overlay {
    Point current=Cursor.Position;
    bool wasShell=shellCursor.Active;
    if(hidden && shellCursor.Needed(current,Now) &&
-      shellCursor.Paint(output,origin,current,arrow,options.Pointer==PointerStyle.金点?4:1,options.Opacity,Now)){
+      shellCursor.Paint(output,origin,current,arrow,PointerOffset,options.Opacity,Now)){
     if(!wasShell){
      PaintAt(output,origin,0);
      UpdatePointer(current);

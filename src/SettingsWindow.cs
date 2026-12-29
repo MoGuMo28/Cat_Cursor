@@ -38,11 +38,11 @@ sealed class SettingsWindow:Form {
  readonly PictureBox art=new PictureBox();
  readonly Button[] tabs=new Button[4];
  readonly Label status=new Label();
- ComboBox resource;
+
  int pet,motion=2;
  static readonly Bitmap portraits=new Bitmap(typeof(SettingsWindow).Assembly.GetManifestResourceStream("pets.png"));
  static readonly Bitmap actions=new Bitmap(typeof(SettingsWindow).Assembly.GetManifestResourceStream("actions.png"));
- readonly Font captionFont=new Font("Segoe UI Semibold",14,FontStyle.Regular,GraphicsUnit.Pixel);
+ readonly Font captionFont=new Font(Theme.FontName,14,FontStyle.Regular,GraphicsUnit.Pixel);
  // Crop around each face so eyes remain distinct at 24 px.
  static readonly Rectangle[] faces={
   new Rectangle(19,0,78,78),new Rectangle(19,0,78,78),new Rectangle(20,12,84,84),
@@ -83,35 +83,31 @@ sealed class SettingsWindow:Form {
  string candidate;
  Label LabelAt(Control p,string text,int x,int y,int w,int h,int size=10,bool bold=false){
   var l=new Label{Text=text,ForeColor=ink,TextAlign=ContentAlignment.MiddleLeft,Font=new Font(Font.FontFamily,size,bold?FontStyle.Bold:FontStyle.Regular),AutoEllipsis=true};
-  l.SetBounds(x,y,w,h);p.Controls.Add(l);return l;
+  l.SetBounds(x,y,w,h);p.Controls.Add(l);if(p==right)Chrome.Drag(this,l);return l;
  }
  Button Btn(Control p,string text,int x,int y,int w,Action click,bool primary=false){
   var b=new SoftButton{Text=text,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,ForeColor=ink,BackColor=primary?amber:Color.FromArgb(255,255,255)};
   b.FlatAppearance.BorderColor=Color.Gainsboro;b.FlatAppearance.BorderSize=p==right?1:0;b.SetBounds(x,y,w,36);b.Click+=(s,e)=>click();p.Controls.Add(b);return b;
  }
- ComboBox Pick(Control p,string[] items,int index,int x,int y,int w,Action<int> change){
-  var c=new ComboBox{BackColor=Color.FromArgb(255,255,255),ForeColor=ink,DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat};
-  c.DrawMode=DrawMode.OwnerDrawFixed;c.ItemHeight=22;
-  c.DrawItem+=(s,e)=>{
-   if(e.Index<0)return;
-   var bg=(e.State & DrawItemState.Selected)!=0 && c.DroppedDown?green:c.BackColor;
-   using(var fill=new SolidBrush(bg))e.Graphics.FillRectangle(fill,e.Bounds);
-   TextRenderer.DrawText(e.Graphics,items[e.Index],Font,e.Bounds,bg==green?mist:ink,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
-  };
-  c.Items.AddRange(items);c.SelectedIndex=index;c.SetBounds(x,y,w,32);
-  c.SelectionChangeCommitted+=(s,e)=>change(c.SelectedIndex);p.Controls.Add(c);return c;
+ ChoiceButton Pick(Control p,string[] items,int index,int x,int y,int w,Action<int> change){
+  var c=new ChoiceButton(items,index,change){ForeColor=ink};
+  c.SetBounds(x,y,w,36);p.Controls.Add(c);return c;
  }
  NumericUpDown Number(Control p,int x,int y,int min,int max,int value,Action<int> change){
   var n=new NumericUpDown{BackColor=mist,ForeColor=ink,Minimum=min,Maximum=max,Value=value,TextAlign=HorizontalAlignment.Center,BorderStyle=BorderStyle.None};
-  n.SetBounds(x+20,y+5,56,24);
+  var group=new Panel{BackColor=mist};
+  group.SetBounds(x,y,80,28);
+  using(var shape=Theme.Pill(80,28))group.Region=new Region(shape);
+  p.Controls.Add(group);
+  n.SetBounds(20,4,56,24);
   n.Controls[0].Visible=false;
   foreach(int increment in new[]{-1,1}){
    int step=increment;
-   var key=new SoftButton{FlatStyle=FlatStyle.Flat,BackColor=mist,ForeColor=ink,Text=step<0?"−":"+",Cursor=Cursors.Hand};
-   key.FlatAppearance.BorderSize=0;key.SetBounds(x+(step<0?0:60),y,20,28);
-   key.Click+=(s,e)=>{if(step<0)n.DownButton();else n.UpButton();};p.Controls.Add(key);
+   var key=new Button{FlatStyle=FlatStyle.Flat,BackColor=mist,ForeColor=ink,Text=step<0?"−":"+",Cursor=Cursors.Hand};
+   key.FlatAppearance.BorderSize=0;key.SetBounds(step<0?0:60,0,20,28);
+   key.Click+=(s,e)=>{if(step<0)n.DownButton();else n.UpButton();};group.Controls.Add(key);
   }
-  n.ValueChanged+=(s,e)=>{if(!syncing)change((int)n.Value);};p.Controls.Add(n);n.SendToBack();return n;
+  n.ValueChanged+=(s,e)=>{if(!syncing)change((int)n.Value);};group.Controls.Add(n);n.SendToBack();return n;
  }
  void Check(string text,int y,bool state,Action<bool> change){
   var box=new CheckBox{Checked=state,Text=text,ForeColor=ink,Appearance=Appearance.Button,TextAlign=ContentAlignment.MiddleLeft,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand};
@@ -130,17 +126,18 @@ sealed class SettingsWindow:Form {
   LabelAt(right,text,0,y,260,28,11,true);
   var bar=new RangeSlider{Minimum=min,Maximum=max,Value=value,ForeColor=amber,AccessibleName=text,BackColor=Color.FromArgb(255,255,255)};
   bar.SetBounds(0,y+36,388,34);right.Controls.Add(bar);
-  var amount=Number(right,297,y,min,max,value,v=>bar.Value=v);
-  bar.ValueChanged+=(s,e)=>{amount.Value=bar.Value;change(bar.Value);if(!syncing)Commit();};
-  if(min==40){sizeBar=bar;sizeNumber=amount;}
+  var amount=LabelAt(right,value+"%",298,y,85,28,10,true);
+  amount.TextAlign=ContentAlignment.MiddleRight;
+  bar.ValueChanged+=(s,e)=>{amount.Text=bar.Value+"%";change(bar.Value);if(!syncing)Commit();};
+  if(min==40){sizeBar=bar;}
  }
  RangeSlider sizeBar;
- NumericUpDown sizeNumber;
- ComboBox pointer;
+
+ ChoiceButton pointer;
  public void Sync(){
   syncing=true;
   if(pet!=(int)opt.Coat){pet=(int)opt.Coat;pets.Reveal();SelectAction();}
-  if(page==0 && sizeBar!=null){sizeBar.Value=opt.Scale;sizeNumber.Value=opt.Scale;pointer.SelectedIndex=(int)opt.Pointer;}
+  if(page==0 && sizeBar!=null){sizeBar.Value=opt.Scale;pointer.SelectedIndex=(int)opt.Pointer;}
   if(page==1 && !right.ContainsFocus)ShowPage(1);
   syncing=false;
  }
@@ -166,12 +163,12 @@ sealed class SettingsWindow:Form {
   b.SetBounds(x,14,34,30);b.Click+=(s,e)=>click();hints.SetToolTip(b,name);left.Controls.Add(b);return b;
  }
  public SettingsWindow(Options o,Action<Options> apply){
-  opt=o;save=apply;Text="Cat Cursor   /   Settings";Font=new Font("Segoe UI",10);
+  opt=o;save=apply;Text="Cat Cursor   /   Settings";Font=new Font(Theme.FontName,10);
   FormBorderStyle=FormBorderStyle.None;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
   ClientSize=new Size(560,640);BackColor=Color.White;
   left.SetBounds(0,0,560,640);left.BackColor=mist;Controls.Add(left);
   pet=(int)o.Coat;
-  Chrome.Round(this);Chrome.Drag(this,left);
+  Chrome.Round(this);Chrome.Drag(this,left);Chrome.Drag(this,this);Chrome.Drag(this,right);
   Chrome.Drag(this,LabelAt(left,"Pets",25,10,200,40,16,true));
   Icon=Icons.App;
   sidebar=WindowKey(420,"Toggle sidebar","sidebar",()=>Sidebar(!expanded));
@@ -180,7 +177,7 @@ sealed class SettingsWindow:Form {
   KeyUp+=(s,e)=>{if(e.KeyCode==Keys.L)held=false;};
   Deactivate+=(s,e)=>held=false;
   KeyDown+=(s,e)=>{
-   if(e.KeyData==Keys.L && !(ActiveControl is NumericUpDown) && !(ActiveControl is ComboBox)){
+   if(e.KeyData==Keys.L && !(ActiveControl is NumericUpDown) && !(ActiveControl is ChoiceButton)){
     if(!held)ToggleSpin();
     held=true;e.Handled=true;
    }
@@ -273,10 +270,10 @@ sealed class SettingsWindow:Form {
   while(right.Controls.Count>0)right.Controls[0].Dispose();
   right.AutoScrollPosition=Point.Empty;
   if(index==0){
-   Slider("Size (%)",0,40,400,opt.Scale,v=>opt.Scale=v);
-   Slider("Opacity (%)",84,15,100,opt.Opacity,v=>opt.Opacity=v);
+   Slider("Size",0,40,400,opt.Scale,v=>opt.Scale=v);
+   Slider("Opacity",84,15,100,opt.Opacity,v=>opt.Opacity=v);
    LabelAt(right,"Cursor",0,172,150,32,11,true);
-   pointer=Pick(right,new[]{"Arrow","Gold dot","Hidden","System"},(int)opt.Pointer,175,174,210,i=>{opt.Pointer=(PointerStyle)i;Commit();});
+   pointer=Pick(right,new[]{"Black Dot","Cat Paw","System","Hidden"},(int)opt.Pointer,175,174,210,i=>{opt.Pointer=(PointerStyle)i;Commit();});
    Check("Resize with Ctrl + wheel",220,opt.WheelResize,v=>opt.WheelResize=v);
    Check("Use web motion",265,opt.WebMotion,v=>{opt.WebMotion=v;BeginInvoke((Action)(()=>ShowPage(0)));});
    if(!opt.WebMotion){
@@ -302,7 +299,7 @@ sealed class SettingsWindow:Form {
    sleep.Leave+=(s,e)=>sleep.Value=opt.Sleep;
   }else if(index==3){
    Check("Sound effects",0,opt.SoundEnabled,v=>opt.SoundEnabled=v);
-   Slider("Volume (%)",50,0,100,opt.Volume,v=>opt.Volume=v);
+   Slider("Volume",50,0,100,opt.Volume,v=>opt.Volume=v);
    LabelAt(right,"Movement",0,136,320,34,13,true);
    Check("Walk",176,opt.WalkSound,v=>opt.WalkSound=v);
    Check("Run",217,opt.RunSound,v=>opt.RunSound=v);
@@ -318,7 +315,7 @@ sealed class SettingsWindow:Form {
   LabelAt(right,QuickMenu.Pets[(int)opt.Coat]+"  /  "+Clips.Names[motion],0,0,380,40,15,true);
   var ids=Directory.Exists(Clips.Root)?Directory.GetFiles(Clips.Root,"*.pet").Select(f=>Path.GetFileName(f)).OrderBy(f=>f).ToList():new System.Collections.Generic.List<string>();
   ids.Insert(0,null);
-  resource=Pick(right,ids.Select(f=>f==null?"Default":Path.GetFileNameWithoutExtension(f)).ToArray(),Math.Max(0,ids.IndexOf(candidate)),0,57,385,i=>{candidate=ids[i];Restart();});
+  Pick(right,ids.Select(f=>f==null?"Default":Path.GetFileNameWithoutExtension(f)).ToArray(),Math.Max(0,ids.IndexOf(candidate)),0,57,385,i=>{candidate=ids[i];Restart();});
   var state=LabelAt(right,"",0,97,385,32);
   Action update=()=>state.Text="Active  ·  "+(String.IsNullOrEmpty(opt.Slots[slot])?"Default":Path.GetFileNameWithoutExtension(opt.Slots[slot]));
   update();
