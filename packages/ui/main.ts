@@ -1,187 +1,142 @@
-import {connect} from '../platform'
-import {Settings,storageKey,definitions} from '../settings'
-import {coats,names,labels,clips,theme} from '../resources'
-import {gallery,windowKeys,styleOption} from './gallery'
-import {yarn} from './yarn'
-import {library,replace} from './library'
-import {renderer,duration} from '../engine'
-import {sound,cues} from '../audio'
-import {FrameClock,restFrameLimit} from '../renderer/clock'
-import {game} from './play'
-const $=(id:string)=>document.getElementById(id)!
-const platform=connect()
-const {mode}=platform
-document.body.className=mode
-const desktopSettings=mode==='desktop'
-let updateGallery:undefined|(()=>void)
-if(desktopSettings)windowKeys()
-const action=platform.windows.action
-const windows=platform.capabilities.customCursor
-const settings=new Settings(platform.storage)
-const prefs=settings.values
-for(const [key,value] of Object.entries(theme.tokens))document.documentElement.style.setProperty('--'+key,value)
-const stage=$('stage') as HTMLCanvasElement
-const play=sound(prefs)
-let selected=desktopSettings?clips.indexOf('run'):0,yaw=0,start=0,preview=mode!=='mobile'
-function save(){if(mode==='desktop'||mode==='menu')action(prefs['Yarn ball']?'ball-on':'ball-off')}
-function choose(group:string,i:number){
- Array.from($(group).children).forEach((b,k)=>b.classList.toggle('active',i===k))
+import { sidebar } from './sidebar'
+import { windowControls } from './window'
+import { choose, tile, $ } from './dom'
+import { connect } from '../platform'
+import { Settings, storageKey } from '../settings'
+import { coats, names, labels, clips, themes } from '../resources'
+import { gallery, windowKeys } from './gallery'
+import { yarn } from './yarn'
+import { previewScene } from './preview'
+import { renderer } from '../engine'
+import { sound } from '../audio'
+import { game } from './play'
+const platform = connect()
+const { mode } = platform
+document.body.className = mode
+const desktopSettings = mode === 'desktop'
+let updateGallery: undefined | (() => void)
+if (desktopSettings) windowKeys()
+const action = platform.windows.action
+const windows = platform.capabilities.customCursor
+const settings = new Settings(platform.storage)
+const prefs = settings.values
+for (const [key, value] of Object.entries(themes.resolve('classic', 'classic').tokens))
+  document.documentElement.style.setProperty('--' + key, value)
+const stage = $('stage') as HTMLCanvasElement
+const play = sound(prefs)
+let selected = desktopSettings ? 'run' : 'idle',
+  yaw = 0,
+  start = 0,
+  preview = mode !== 'mobile'
+function save() {
+  if (mode === 'desktop' || mode === 'menu') action(prefs['Yarn ball'] ? 'ball-on' : 'ball-off')
 }
-function tile(group:string,name:string,click:()=>void){
- const b=document.createElement('button')
- b.title=name;b.onclick=click;b.setAttribute('aria-label',name)
- const c=document.createElement('canvas');c.width=c.height=160;b.append(c)
- if(group==='actions')b.append(name)
- $(group).append(b)
- return c
+const panel = sidebar(settings, platform, save, () => selected)
+function poster(c: HTMLCanvasElement, coat: string, i: number) {
+  renderer(c).preview(300, coat, clips[i])
 }
-function poster(c:HTMLCanvasElement,coat:string,i:number){
- renderer(c).preview(300,coat,clips[i])
+function refresh() {
+  choose('pets', coats.indexOf(prefs.coat))
+  $('yarn').classList.toggle('active', prefs['Yarn ball'])
+  if (updateGallery) updateGallery()
+  else
+    $('actions')
+      .querySelectorAll('canvas')
+      .forEach((c, i) => poster(c, prefs.coat, i))
+  panel.refreshLibrary()
+  if (mode === 'menu') document.querySelector('b')!.textContent = names[coats.indexOf(prefs.coat)]
 }
-function refresh(){
- choose('pets',coats.indexOf(prefs.coat))
- $('yarn').classList.toggle('active',prefs['Yarn ball'])
- if(updateGallery)updateGallery()
- else $('actions').querySelectorAll('canvas').forEach((c,i)=>poster(c,prefs.coat,i))
- if(tab===2)options()
- if(mode==='menu')document.querySelector('b')!.textContent=names[coats.indexOf(prefs.coat)]
-}
-window.onstorage=e=>{
- if(e.key===storageKey){settings.sync(e.newValue);if(!['pet','yarn','float'].includes(mode)){refresh();options()}}
-}
-let tab=0
-const tabs=['Appearance','Actions','Library','Sound']
-function options(){
- choose('tabs',tab)
- if(tab===2)return library($('options'),prefs.coat,clips[selected],names[coats.indexOf(prefs.coat)]+' / '+labels[selected])
- $('options').replaceChildren()
- if(tab===1&&platform.capabilities.overlay){
-  const note=document.createElement('p')
-  for(const title of ['Start overlay','Stop overlay']){
-   const b=document.createElement('button');b.textContent=title
-   b.onclick=async()=>{
-    try{await platform.system.overlay(title==='Start overlay'?prefs.coat:'');note.textContent='Done'}
-    catch(e){note.textContent=String(e)}
-   }
-   $('options').append(b)
+window.onstorage = (e) => {
+  if (e.key === storageKey) {
+    settings.sync(e.newValue)
+    if (!['pet', 'yarn', 'float'].includes(mode)) {
+      refresh()
+      panel.refresh()
+    }
   }
-  $('options').append(note)
- }
- for(const def of definitions){
-  if(def.platforms&&mode==='mobile')continue
-  if(def.category!==tabs[tab]||def.requires&&prefs['Use web motion'])continue
-  const key=def.id
-  const row=document.createElement('label'),input=document.createElement('input')
-  row.append(key)
-  if(key==='Cursor'){
-   if(mode==='mobile')continue
-   const select=document.createElement('select')
-   for(const style of def.choices!){
-    const option=new Option(style,style);option.disabled=!windows&&style!=='System';select.add(option)
-   }
-   select.value=windows?prefs.Cursor:'System'
-   select.onchange=async()=>{
-    try{await platform.cursor.set(select.value);settings.set('Cursor',select.value)}
-    catch{settings.set('Cursor',select.value='System')}
+}
+if (mode === 'yarn') {
+  yarn(stage)
+} else if (mode === 'float') {
+  document.body.className = 'pet'
+  settings.set(
+    'coat',
+    coats.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'black',
+    'temporary'
+  )
+  window.pose = (name: string) => {
+    selected = clips.includes(name) ? name : 'idle'
+    start = performance.now()
+  }
+  settings.set('Sound', false, 'temporary')
+} else if (mode !== 'pet') {
+  coats.forEach((coat, i) =>
+    poster(
+      tile('pets', names[i], () => {
+        settings.set('coat', coat)
+        save()
+        refresh()
+      }),
+      coat,
+      0
+    )
+  )
+  if (mode !== 'menu')
+    labels.forEach((name, i) =>
+      tile('actions', name, () => {
+        selected = clips[i]
+        preview = true
+        start = performance.now()
+        choose('actions', i)
+        panel.refreshLibrary()
+      })
+    )
+  if (desktopSettings) updateGallery = gallery(() => coats.indexOf(prefs.coat))
+  choose('actions', clips.indexOf(selected))
+  refresh()
+  windowControls(platform, () => {
+    settings.set('Yarn ball', !prefs['Yarn ball'])
     save()
-   }
-   row.append(select);$('options').append(row);continue
+    refresh()
+  })
+  panel.mount()
+  if (mode === 'desktop') {
+    stage.onpointerdown = (e) => stage.setPointerCapture(e.pointerId)
+    stage.onpointermove = (e) => {
+      if (stage.hasPointerCapture(e.pointerId)) yaw += (e.movementX * Math.PI) / 160
+    }
   }
-  if(typeof prefs[key]==='boolean'){
-   input.type='checkbox';input.checked=!!prefs[key]
-   input.onchange=()=>{settings.set(key,input.checked);save();if(key==='Use web motion')options()}
-  }else{
-   const slider=def.control==='range'
-   input.type=def.control
-   input.min=String(def.min)
-   input.max=String(def.max)
-   input.value=String(prefs[key])
-   const value=document.createElement('strong')
-   if(slider){value.textContent=input.value+'%';row.append(value)}
-   input.oninput=()=>{
-    if(!input.validity.valid||input.value==='')return
-    settings.set(key,+input.value);value.textContent=input.value+'%';save()
-   }
-  }
-  row.append(input);$('options').append(row)
-  if(desktopSettings)styleOption(row,key,input)
- }
 }
-if(mode==='yarn'){yarn(stage)}else if(mode==='float'){
- document.body.className='pet'
- settings.set('coat',coats.includes(location.hash.slice(1))?location.hash.slice(1):'black','temporary')
- window.pose=(name:string)=>{selected=Math.max(0,clips.indexOf(name));start=performance.now()}
- settings.set('Sound',false,'temporary')
-}else if(mode!=='pet'){
- coats.forEach((coat,i)=>poster(tile('pets',names[i],()=>{settings.set('coat',coat);save();refresh()}),coat,0))
- if(mode!=='menu')labels.forEach((name,i)=>tile('actions',name,()=>{
-   selected=i;preview=true;start=performance.now();choose('actions',i);if(tab===2)options()
- }))
- if(desktopSettings)updateGallery=gallery(()=>coats.indexOf(prefs.coat))
- choose('actions',selected);refresh()
- for(const name of ['min','hide','show','quit'] as const)$(name).onclick=()=>action(name)
- $('yarn').onclick=()=>{settings.set('Yarn ball',!prefs['Yarn ball']);save();refresh()}
- document.querySelector('header')!.onpointerdown=e=>{
-  if(e.target instanceof Element&&!e.target.closest('button')&&mode!=='mobile')action('drag')
- }
- const aside=document.querySelector('aside')!
- $('prefs').onclick=()=>{
-  aside.hidden=!aside.hidden;$('prefs').classList.toggle('active',!aside.hidden)
-  if(mode!=='mobile')action(aside.hidden?'narrow':'wide')
- }
- ;tabs.forEach((name,i)=>{
-  const b=document.createElement('button');b.textContent=name
-  b.onclick=()=>{tab=i;options()};$('tabs').append(b)
- });options()
- if(mode==='desktop'){
-  stage.onpointerdown=e=>stage.setPointerCapture(e.pointerId)
-  stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))yaw+=e.movementX*Math.PI/160}
- }
- for(const id of ['pets','actions']){
-  const el=$(id)
-  el.onwheel=e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();el.scrollLeft+=e.deltaY}}
-  let down=false,x=0,moved=false
-  el.onpointerdown=e=>{if(e.pointerType==='mouse'){down=true;x=e.clientX}moved=false}
-  el.onpointermove=e=>{
-   if(!down||!e.buttons||el.scrollWidth<=el.clientWidth)return
-   if(moved||Math.abs(e.clientX-x)>4){el.setPointerCapture(e.pointerId);moved=true;el.scrollLeft+=x-e.clientX;x=e.clientX}
-  }
-  window.addEventListener('pointerup',()=>down=false)
-  el.addEventListener('click',e=>{if(moved)e.stopPropagation()},true)
- }
-}
-if(mode==='desktop'){
- if(windows&&prefs.Cursor!=='System')platform.cursor.set(prefs.Cursor).catch(()=>{settings.set('Cursor','System');save();options()})
+if (mode === 'desktop') {
+  if (windows && prefs.Cursor !== 'System')
+    platform.cursor.set(prefs.Cursor).catch(() => {
+      settings.set('Cursor', 'System')
+      save()
+      panel.refresh()
+    })
 
- action(prefs['Yarn ball']?'ball-on':'ball-off')
+  action(prefs['Yarn ball'] ? 'ball-on' : 'ball-off')
 }
-if(mode!=='yarn'){
-const render=renderer(stage)
-const live=game(mode,stage,prefs,renderer,platform,play,()=>{preview=false;choose('actions',-1)})
-const clock=new FrameClock()
-let lastSound=''
-async function tick(t:number){
- if((mode==='desktop'||mode==='menu')&&document.hidden){
-  setTimeout(()=>requestAnimationFrame(tick),350);return
- }
- if(mode==='pet'||!preview)await live?.(t)
- else{
-  const i=mode==='menu'?0:selected
-  const elapsed=Math.max(0,t-start),clip=clips[i]
-  const cycle=Math.floor(elapsed/duration(clip))
-  const key=i+':'+cycle+':'+start
-  if(key!==lastSound&&cues[clip])play(cues[clip])
-  lastSound=key
-  const cap=prefs['FPS limit (0 = auto)']
-  const limit=mode==='menu'?10:mode==='float'?30:
-   !document.hasFocus()&&mode==='desktop'?restFrameLimit(clip,cap):cap
-  if(clock.ready(t,limit)){
-   render.preview(elapsed,prefs.coat,clip,yaw)
-   replace(stage,prefs.coat,clip,elapsed)
+if (mode !== 'yarn') {
+  const drawPreview = previewScene(stage, mode, prefs, play)
+  const live = game(mode, stage, prefs, renderer, platform, play, () => {
+    preview = false
+    choose('actions', -1)
+  })
+  async function tick(t: number) {
+    try {
+      if ((mode === 'desktop' || mode === 'menu') && document.hidden) {
+        setTimeout(() => requestAnimationFrame(tick), 350)
+        return
+      }
+      if (mode === 'pet' || !preview) await live?.(t)
+      else drawPreview(t, selected, start, yaw)
+    } catch (error) {
+      console.error('Frame failed', error)
+      setTimeout(() => requestAnimationFrame(tick), 250)
+      return
+    }
+    requestAnimationFrame(tick)
   }
- }
- requestAnimationFrame(tick)
-}
-requestAnimationFrame(tick)
-
+  requestAnimationFrame(tick)
 }

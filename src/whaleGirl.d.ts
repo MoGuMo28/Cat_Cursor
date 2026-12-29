@@ -1,2 +1,2 @@
-declare const drawGirl:unknown
+declare const drawGirl: unknown
 export default drawGirl

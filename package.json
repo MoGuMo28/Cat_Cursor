@@ -10,10 +10,11 @@
   ],
   "scripts": {
     "build": "node scripts/build.cjs",
-    "check": "tsc --noEmit",
-    "test": "npm run build && node tests/browser.cjs",
+    "check": "tsc --noEmit && node scripts/boundaries.cjs",
+    "test": "npm run check && npm run unit && npm run build && node tests/browser.cjs",
     "mac": "bash apps/macos/build.sh",
-    "icons": "npm run icons -w @cat/windows"
+    "icons": "npm run icons -w @cat/windows",
+    "unit": "node scripts/test.cjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.1",
