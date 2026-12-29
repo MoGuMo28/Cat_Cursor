@@ -7,15 +7,6 @@ fn buttons()->u8 {
     extern "system" {fn GetAsyncKeyState(key:i32)->i16;}
     unsafe { (GetAsyncKeyState(1)<0) as u8 | (((GetAsyncKeyState(2)<0) as u8)<<1) }
 }
-#[cfg(target_os="macos")]
-fn buttons()->u8 {
-    #[link(name="CoreGraphics",kind="framework")]
-    extern "C" {fn CGEventSourceButtonState(state:i32,button:u32)->bool;}
-    unsafe {CGEventSourceButtonState(0,0) as u8 | ((CGEventSourceButtonState(0,1) as u8)<<1)}
-}
-#[cfg(not(any(target_os="macos",target_os="windows")))]
-fn buttons()->u8 {0}
-
 #[tauri::command]
 pub fn input(window:WebviewWindow,x:Option<i32>,y:Option<i32>,size:u32)->Result<(f64,f64,u8,f64),String>{
     if window.label()!="pet" {return Err("pet only".into())}

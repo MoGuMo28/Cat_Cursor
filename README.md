@@ -1,8 +1,6 @@
-# Cat Cursor Next · cross-platform
+# Cat Cursor
 
-[Windows x64 预览版](app/CatCursor-Windows-x64.zip) · [构建和测试说明](app/README.md)
-
-新版位于 app 目录。请先退出旧版，再解压运行 CatCursor-Next.exe。两个版本各自保存设置。Mac 和移动端仍需构建与实机验证。
+桌面开发版使用 Swift / WebKit 和 Windows Tauri，共享动画引擎。[开发与验证](docs/preview.md)
 
 ---
 
@@ -24,7 +22,7 @@ Windows 桌面跟随小猫。右键托盘图标，选择 Settings 调整速度�
     .\build.ps1
     .\CatCursor.exe
 
-源码在 src 目录，托盘图标在 assets 目录。运行时需要保留 src/animate.js、src/rig.js、src/whaleGirl.js、src/whaleHead.js 和 assets 中的运行包。首次运行自动生成 settings.xml。
+源码在 src 目录，托盘图标在 assets 目录。运行时需要保留 src/animate.js、src/frame.js、src/rig.js、src/whaleGirl.js、src/whaleHead.js 和 assets 中的运行包。首次运行自动生成 settings.xml。
 
 动画控制器和小猫图形来源于 [Cat cursor](https://cat-cursor-xi.vercel.app/)，作者 [bitan_builds](https://x.com/bitan_builds)。第三方素材与代码的再发布许可尚未确认。
 

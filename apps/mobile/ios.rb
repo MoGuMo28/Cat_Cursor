@@ -1,7 +1,7 @@
 # Run after tauri ios init, before generating the final Xcode project.
 require 'yaml'
 require 'fileutils'
-root = File.expand_path('../src-tauri/gen/apple', __dir__)
+root = File.expand_path('../windows/src-tauri/gen/apple', __dir__)
 spec = File.join(root, 'project.yml')
 project = YAML.load_file(spec)
 targets = project.fetch('targets')

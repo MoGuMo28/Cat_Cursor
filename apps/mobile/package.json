@@ -1,0 +1,7 @@
+{
+  "name": "@cat/mobile",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix ../.. run build"
+  }
+}

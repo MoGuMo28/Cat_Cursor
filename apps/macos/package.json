@@ -1,0 +1,7 @@
+{
+  "name": "@cat/macos",
+  "private": true,
+  "scripts": {
+    "build": "bash build.sh"
+  }
+}

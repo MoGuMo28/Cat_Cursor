@@ -17,7 +17,7 @@ const url=require('node:url').pathToFileURL(require('path').resolve('dist/index.
  await p.click('#prefs')
  await p.screenshot({path:require('path').join(require('os').tmpdir(),'cat-cross.png')})
  await p.getByText('Library',{exact:true}).click()
- await p.locator('input[type=file]').setInputFiles('../assets/tray.png')
+ await p.locator('input[type=file]').setInputFiles('assets/tray.png')
  await p.getByText('Applied',{exact:true}).waitFor({timeout:3000})
  await p.getByText('Restore original').click()
  await p.getByText('Restored',{exact:true}).waitFor({timeout:3000})

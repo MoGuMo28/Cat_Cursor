@@ -13,5 +13,5 @@ if(!original.includes('.PetService')){
  if(!updated.includes('.PetService'))throw Error('Unexpected manifest')
  fs.writeFileSync(manifest,updated)
 }
-fs.copyFileSync('mobile/Overlay.kt',root+'java/com/mogumo/catcursor/Overlay.kt')
-fs.cpSync('dist',root+'assets/float',{recursive:true})
+fs.copyFileSync('../mobile/Overlay.kt',root+'java/com/mogumo/catcursor/Overlay.kt')
+fs.cpSync('../../dist',root+'assets/float',{recursive:true})

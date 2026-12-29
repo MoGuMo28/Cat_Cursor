@@ -1,4 +1,4 @@
-import {gallery,windowKeys,styleOption} from '../macos/gallery'
+import {gallery,windowKeys,styleOption} from './gallery'
 import {yarn} from './yarn'
 import {library,replace} from './library'
 import createRenderer from '../../src/frame'

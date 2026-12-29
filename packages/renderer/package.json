@@ -1,0 +1,5 @@
+{
+  "name": "@cat/renderer",
+  "private": true,
+  "type": "module"
+}

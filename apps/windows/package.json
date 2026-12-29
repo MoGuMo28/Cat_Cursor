@@ -1,0 +1,9 @@
+{
+  "name": "@cat/windows",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix ../.. run build",
+    "tauri": "tauri",
+    "icons": "tauri icon ../../assets/tray.png --fit contain"
+  }
+}

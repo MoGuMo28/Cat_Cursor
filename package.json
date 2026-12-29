@@ -1,5 +1,25 @@
 {
   "dependencies": {
     "@napi-rs/canvas": "^0.1.80"
+  },
+  "name": "cat-cursor",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "check": "tsc --noEmit",
+    "test": "npm run build && node tests/browser.cjs",
+    "mac": "bash apps/macos/build.sh",
+    "icons": "npm run icons -w @cat/windows"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "typescript": "5.9.3",
+    "prettier": "3.6.2"
   }
 }
