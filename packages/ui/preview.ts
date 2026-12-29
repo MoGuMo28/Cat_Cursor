@@ -1,4 +1,4 @@
-import { FrameClock, restFrameLimit } from '../renderer/clock'
+import { FrameClock } from '../renderer/clock'
 import { renderer, duration } from '../engine'
 
 import { replace } from '../renderer/artwork'
@@ -21,14 +21,7 @@ export function previewScene(
     if (key !== lastSound && cues[clip]) play(cues[clip])
     lastSound = key
     const cap = prefs['FPS limit (0 = auto)']
-    const limit =
-      mode === 'menu'
-        ? 10
-        : mode === 'float'
-          ? 30
-          : !document.hasFocus() && mode === 'desktop'
-            ? restFrameLimit(clip, cap)
-            : cap
+    const limit = mode === 'menu' ? 10 : mode === 'float' ? 30 : cap
     if (clock.ready(t, limit)) {
       render.preview(elapsed, prefs.coat, clip, yaw)
       replace(stage, prefs.coat, clip, elapsed)

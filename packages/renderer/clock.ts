@@ -1,7 +1,3 @@
-export function restFrameLimit(state: string, cap: number) {
-  const target = ['lieDown', 'sleep', 'wake'].includes(state) ? 60 : 12
-  return Math.min(target, cap || target)
-}
 export class FrameClock {
   private due = 0
   private previous = -1

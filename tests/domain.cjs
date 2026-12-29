@@ -1,6 +1,6 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { FrameClock, restFrameLimit } = require('../packages/renderer/clock')
+const { FrameClock } = require('../packages/renderer/clock')
 const { Behavior } = require('../packages/core/behavior')
 const { Yarn, ToyController } = require('../packages/interaction/yarn')
 const { Catalog, coats, actions, pets } = require('../packages/resources')
@@ -9,21 +9,16 @@ const mock = () => {
   const data = new Map()
   return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) }
 }
-test('sleep and fractional frame deadlines at 60/90/120 Hz', () => {
+test('automatic and fractional frame deadlines at 60/90/120 Hz', () => {
   for (const hz of [60, 90, 120]) {
-    for (const limit of [12, 24, 30, 60]) {
+    for (const limit of [0, 12, 24, 30, 60]) {
       const clock = new FrameClock()
       const count = Array.from({ length: hz * 5 }, (_, i) => clock.ready((i * 1000) / hz, limit)).filter(
         Boolean
       ).length
-      assert.ok(Math.abs(count - limit * 5) <= 1, [hz, limit, count].join('/'))
+      assert.ok(Math.abs(count - (limit || hz) * 5) <= 1, [hz, limit, count].join('/'))
     }
   }
-  for (const state of ['lieDown', 'sleep', 'wake']) {
-    assert.equal(restFrameLimit(state, 0), 60)
-    assert.equal(restFrameLimit(state, 24), 24)
-  }
-  assert.equal(restFrameLimit('idle', 0), 12)
 })
 test('grab interrupts strikes and drop restores input', () => {
   const events = []

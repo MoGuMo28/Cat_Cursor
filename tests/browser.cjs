@@ -97,9 +97,9 @@ const url = 'https://cat.test/index.html'
             if (cmd === 'input') {
               const i = window.framesSeen.push(pos)
               return {
-                x: 400 + i * 3,
+                x: window.stationary ? 500 : 400 + i * 3,
                 y: 200,
-                buttons: i < 5 ? 1 : i < 8 ? 5 : 0,
+                buttons: window.stationary ? 0 : i < 5 ? 1 : i < 8 ? 5 : 0,
                 dpi: 1,
                 area: { x: 0, y: 0, width: 1280, height: 720 },
                 ballVisible: false,
@@ -114,6 +114,45 @@ const url = 'https://cat.test/index.html'
     await p.waitForFunction(() => window.framesSeen.length > 10, null, { timeout: 4000 })
     assert(await painted())
     assert.equal(await p.evaluate(() => window.framesSeen.find((v) => v.size)?.size), 256)
+    // Drive the real scene at 60 Hz, independent of the CI host's refresh rate.
+    await p.addInitScript(() => {
+      Object.defineProperty(document, 'hasFocus', { value: () => false })
+      const clear = CanvasRenderingContext2D.prototype.clearRect
+      window.paintCount = 0
+      CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+        if (this.canvas.id === 'stage') window.paintCount++
+        return clear.apply(this, args)
+      }
+      let next,
+        time = 0
+      window.requestAnimationFrame = (callback) => {
+        next = callback
+        return 1
+      }
+      window.advance = async (count, jump = 0) => {
+        time += jump
+        window.paintCount = 0
+        for (let i = 0; i < count; i++) await next((time += 1000 / 60))
+        return window.paintCount
+      }
+    })
+    await p.goto(url)
+    const counts = await p.evaluate(async () => {
+      const results = []
+      for (const button of document.querySelectorAll('#actions button')) {
+        button.click()
+        results.push(await window.advance(6))
+      }
+      return results
+    })
+    assert.deepEqual(counts, Array(16).fill(6))
+    await p.goto(url + '?pet')
+    const stationary = await p.evaluate(async () => {
+      window.stationary = true
+      await window.advance(1)
+      return window.advance(12, 2200)
+    })
+    assert.equal(stationary, 12)
     assert.deepEqual(errors, [])
     console.log('8 pets x 16 poses, settings, tray and mobile smoke passed')
   } finally {

@@ -1,10 +1,10 @@
-import type { PlatformAdapter, Placement, InputFrame } from '../platform'
+import type { PlatformAdapter, Placement } from '../platform'
 import type { Prefs } from '../settings'
 import type { renderer } from '../engine'
 import type { Trigger } from '../core/behavior'
 import { Pointer } from '../interaction/follow'
 import { ToyController } from '../interaction/yarn'
-import { FrameClock, restFrameLimit } from '../renderer/clock'
+import { FrameClock } from '../renderer/clock'
 import { replace } from '../renderer/artwork'
 import { cues, type sound } from '../audio'
 
@@ -21,12 +21,9 @@ export function desktopScene(
     clock = new FrameClock(),
     pointer = new Pointer()
   const toys = new ToyController(platform.display)
-  let previous: InputFrame | undefined
   let position: Placement | null = null,
     pending: Placement | null = null
-  let last = 0,
-    quietSince = 0,
-    state = ''
+  let last = 0
   return async (t: number) => {
     const input = await platform.input.sample(pending, toys.placement())
     pending = null
@@ -35,15 +32,7 @@ export function desktopScene(
     last = t
     const target = toys.sample(input, dt / 1000, p.Paws, events)
     pointer.buttons(target.buttons, p.Paws, events)
-    if (
-      previous?.x !== input.x ||
-      previous.y !== input.y ||
-      previous.buttons !== input.buttons ||
-      events.length
-    )
-      quietSince = t
-    previous = input
-    const { x, y, distance } = pointer.follow(
+    const { x, y } = pointer.follow(
       target,
       dt,
       p['Delay (ms)'],
@@ -51,8 +40,7 @@ export function desktopScene(
       target.dragging || p['Use web motion']
     )
     const cap = p['FPS limit (0 = auto)']
-    const limit = t - quietSince > 1800 && distance < 1 ? restFrameLimit(state, cap) : cap
-    if (!clock.ready(t, limit, events.length > 0)) return
+    if (!clock.ready(t, cap, events.length > 0)) return
     const size = Math.round((256 * p.Size * input.dpi) / 100)
     const frame = draw.live({
       time: t,
@@ -67,7 +55,7 @@ export function desktopScene(
       shake: p.Shake,
       events,
     })
-    state = frame.state
+    const state = frame.state
     replace(stage, p.coat, state, t)
     if (frame.hit && !target.dragging)
       toys.kick(
