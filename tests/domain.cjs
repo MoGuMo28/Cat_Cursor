@@ -159,3 +159,16 @@ test('failed media decodes fall back without poisoning subsequent loads', async 
   assert.equal(await cache.load('portrait', new Blob(), 'builtin'), 'loaded')
   assert.equal(calls, 2)
 })
+test('pointer keeps the speed cap, bypasses smoothing while held, and emits button edges once', () => {
+  const { Pointer } = require('../packages/interaction/follow')
+  const pointer = new Pointer()
+  const events = []
+  pointer.buttons(1, true, events)
+  pointer.buttons(1, true, events)
+  pointer.buttons(5, true, events)
+  pointer.buttons(0, true, events)
+  assert.deepEqual(events, ['left', 'grab', 'drop'])
+  pointer.follow({ x: 0, y: 0 }, 16, 100, 250, false)
+  assert.equal(pointer.follow({ x: 100, y: 0 }, 16, 100, 250, false).x, 4)
+  assert.equal(pointer.follow({ x: 100, y: 0 }, 16, 100, 250, true).x, 100)
+})

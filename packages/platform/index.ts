@@ -8,6 +8,7 @@ export interface Area extends Point {
 }
 export interface Placement extends Point {
   size: number
+  dpi: number
 }
 export interface InputFrame extends Point {
   buttons: number
@@ -20,7 +21,7 @@ type Action = 'ball-on' | 'ball-off' | 'hide' | 'min' | 'drag' | 'show' | 'quit'
 type Mode = 'desktop' | 'menu' | 'pet' | 'yarn' | 'float' | 'mobile'
 interface Commands {
   input: {
-    request: { x: number | null; y: number | null; size: number; ball: BallPosition | null }
+    request: { x: number | null; y: number | null; size: number; dpi?: number; ball: BallPosition | null }
     response: InputFrame
   }
   action: { request: { name: Action }; response: void }

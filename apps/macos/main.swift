@@ -8,6 +8,8 @@ final class SettingsWindow: NSWindow {
 
 final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
     let yarn = Yarn(frame:NSRect(x:0,y:0,width:64,height:56))
+    let webData: WKWebsiteDataStore = CommandLine.arguments.contains(where: { $0.hasSuffix("-test") })
+        ? .nonPersistent() : .default()
     var inputCount = 0
     var testTarget: CGPoint?
     var windows = [String:NSWindow]()
@@ -35,15 +37,15 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
                 self.showSettings()
                 self.testTarget = p
                 DispatchQueue.main.asyncAfter(deadline:.now()+1) {
-                guard self.checkOverlayOrder() else { exit(1) }
-                print("Initial ball",self.yarn.center,"target",p)
-                guard hypot(self.yarn.center.x-p.x,self.yarn.center.y-p.y)<2 else { exit(1) }
-                self.yarn.edges = [(true,p),(false,p)]
-                DispatchQueue.main.asyncAfter(deadline:.now()+1) {
-                    let travel = hypot(self.yarn.center.x-p.x,self.yarn.center.y-p.y)
-                    print("Tap travel in points",travel,"scale",self.yarn.window!.backingScaleFactor)
-                    exit(travel>20 && self.checkOverlayOrder() ? 0 : 1)
-                }
+                    guard self.checkOverlayOrder() else { exit(1) }
+                    print("Initial ball",self.yarn.center,"target",p)
+                    guard hypot(self.yarn.center.x-p.x,self.yarn.center.y-p.y)<2 else { exit(1) }
+                    self.yarn.edges = [(true,p),(false,p)]
+                    DispatchQueue.main.asyncAfter(deadline:.now()+1) {
+                        let travel = hypot(self.yarn.center.x-p.x,self.yarn.center.y-p.y)
+                        print("Tap travel in points",travel,"scale",self.yarn.window!.backingScaleFactor)
+                        exit(travel>20 && self.checkOverlayOrder() ? 0 : 1)
+                    }
                 }
             }
         }
@@ -131,6 +133,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
             return
         }
         let config = WKWebViewConfiguration()
+        config.websiteDataStore = webData
         let bridge = config.userContentController
         bridge.addScriptMessageHandler(self, contentWorld: .page, name: "native")
         bridge.addUserScript(WKUserScript(source: """
@@ -170,7 +173,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
             return replyHandler(nil,"Invalid request")
         }
         // The renderer uses physical pixels measured from the top left.
-        let scale = w.backingScaleFactor
+        let scale = (args["dpi"] as? Double).flatMap { (0.5...8).contains($0) ? $0 : nil } ?? w.backingScaleFactor
         switch body["cmd"] as? String {
         case "input" where w === windows["pet"]:
             if let x = args["x"] as? Double, let y = args["y"] as? Double,
@@ -203,6 +206,8 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
             switch args["name"] as? String {
             case "ball-on": yarn.show(true)
             case "ball-off": yarn.show(false)
+            case "show": showSettings()
+            case "quit": NSApp.terminate(nil)
             case "hide": w.orderOut(nil)
             case "min": w.miniaturize(nil)
             case "drag": if let event = NSApp.currentEvent, event.type == .leftMouseDown { w.performDrag(with:event) }
