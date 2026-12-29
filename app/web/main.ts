@@ -2,7 +2,7 @@ import {yarn} from './yarn'
 import {library,replace} from './library'
 import createRenderer from '../../src/frame'
 import drawGirl from '../../src/whaleGirl'
-import {game} from './play'
+import {game,restFrameLimit} from './play'
 const $=(id:string)=>document.getElementById(id)!
 const mode=location.search.slice(1)||(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?'mobile':'desktop')
 document.body.className=mode
@@ -185,7 +185,9 @@ async function tick(t:number){
   const key=i+':'+cycle+':'+start
   if(key!==lastSound&&[1,2,8,9,10].includes(i))play(labels[i])
   lastSound=key
-  const limit=mode==='menu'?10:mode==='float'?30:!document.hasFocus()&&mode==='desktop'?12:prefs['FPS limit (0 = auto)']
+  const cap=prefs['FPS limit (0 = auto)']
+  const limit=mode==='menu'?10:mode==='float'?30:
+   !document.hasFocus()&&mode==='desktop'?restFrameLimit(clip,cap):cap
   if(!limit||last<0||t-last>=1000/limit-1){
    render([elapsed,128,128,500,500,100,prefs.coat,1,5,0,'preview='+clip+'='+yaw].join(' '))
    replace(stage,prefs.coat,i,elapsed)
