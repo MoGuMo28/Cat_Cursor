@@ -143,6 +143,7 @@ sealed class SettingsWindow:Form {
   syncing=false;
  }
  bool expanded;
+ readonly Panel windowKeys=new Panel();
  Button sidebar;
  void Sidebar(bool show){
   SuspendLayout();
@@ -153,6 +154,7 @@ sealed class SettingsWindow:Form {
   var area=Screen.FromControl(this).WorkingArea;
   int x=Math.Max(area.Left,Math.Min(Left,area.Right-width));
   SetBounds(x,Top,width,640);
+  windowKeys.BackColor=show?Color.White:mist;
   sidebar.BackColor=show?amber:Color.White;
   hints.SetToolTip(sidebar,show?"Hide sidebar":"Show sidebar");
   ResumeLayout();
@@ -161,7 +163,7 @@ sealed class SettingsWindow:Form {
   var b=new SoftButton{Symbol=icon,AccessibleName=name,Cursor=Cursors.Hand,BackColor=mist,ForeColor=ink,
    Font=new Font("Segoe MDL2 Assets",11),FlatStyle=FlatStyle.Flat};
   b.FlatAppearance.BorderSize=0;b.FlatAppearance.MouseOverBackColor=Color.White;
-  b.SetBounds(x,14,34,30);b.Click+=(s,e)=>click();hints.SetToolTip(b,name);left.Controls.Add(b);return b;
+  b.SetBounds(x,0,34,30);b.Click+=(s,e)=>click();hints.SetToolTip(b,name);windowKeys.Controls.Add(b);return b;
  }
  public SettingsWindow(Options o,Action<Options> apply){
   opt=o;save=apply;Text="Cat Cursor   /   Settings";Font=new Font(Theme.Typeface,10);
@@ -172,9 +174,12 @@ sealed class SettingsWindow:Form {
   Chrome.Round(this);Chrome.Drag(this,left);Chrome.Drag(this,this);Chrome.Drag(this,right);
   Chrome.Drag(this,LabelAt(left,"Pets",25,10,200,40,16,true));
   Icon=Icons.App;
-  sidebar=WindowKey(420,"Toggle sidebar","sidebar",()=>Sidebar(!expanded));
-  WindowKey(462,"Minimize","minimize",()=>WindowState=FormWindowState.Minimized);
-  WindowKey(504,"Close","close",Close);
+  windowKeys.SetBounds(ClientSize.Width-140,14,118,30);
+  windowKeys.Anchor=AnchorStyles.Top|AnchorStyles.Right;
+  Controls.Add(windowKeys);windowKeys.BringToFront();Chrome.Drag(this,windowKeys);
+  sidebar=WindowKey(0,"Toggle sidebar","sidebar",()=>Sidebar(!expanded));
+  WindowKey(42,"Minimize","minimize",()=>WindowState=FormWindowState.Minimized);
+  WindowKey(84,"Close","close",Close);
   KeyUp+=(s,e)=>{if(e.KeyCode==Keys.L)held=false;};
   Deactivate+=(s,e)=>held=false;
   KeyDown+=(s,e)=>{
@@ -197,8 +202,8 @@ sealed class SettingsWindow:Form {
   status.SetBounds(50,472,460,26);status.TextAlign=ContentAlignment.MiddleCenter;status.ForeColor=green;status.Visible=false;left.Controls.Add(status);status.BringToFront();
   Gallery(false);
   string[] names={"Appearance","Actions","Library","Sound"};
-  for(int i=0;i<tabs.Length;i++){int n=i;tabs[i]=Btn(this,names[i],575+105*i,36,103,()=>ShowPage(n));}
-  right.SetBounds(586,114,404,452);right.AutoScroll=true;Controls.Add(right);
+  for(int i=0;i<tabs.Length;i++){int n=i;tabs[i]=Btn(this,names[i],575+105*i,60,103,()=>ShowPage(n));}
+  right.SetBounds(586,120,404,452);right.AutoScroll=true;Controls.Add(right);
   SelectAction();ShowPage(0);Sidebar(false);
   Shown+=(s,e)=>{if(tick==null)tick=new System.Threading.Timer(Schedule,null,0,-1);};
   Resize+=(s,e)=>{if(WindowState==FormWindowState.Minimized)SoundFx.StopPreview();};
