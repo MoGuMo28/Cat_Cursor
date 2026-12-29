@@ -1,0 +1,43 @@
+name: Cat Cursor cross-platform
+on:
+  push:
+    branches: [cross-platform]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: app
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run icons
+      - if: runner.os == 'Windows'
+        run: npm test
+      - if: runner.os == 'Windows'
+        run: npm run tauri build -- --no-bundle
+      - if: runner.os == 'macOS'
+        run: |
+          rustup target add aarch64-apple-darwin
+          npm run tauri build -- --target aarch64-apple-darwin --bundles app
+          cd src-tauri/target/aarch64-apple-darwin/release/bundle/macos
+          test -d "Cat Cursor Next.app"
+          lipo -verify_arch arm64 "Cat Cursor Next.app/Contents/MacOS/cat-cursor"
+          ditto -c -k --keepParent "Cat Cursor Next.app" CatCursor-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CatCursor-${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            app/src-tauri/target/release/cat-cursor.exe
+            app/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/CatCursor-arm64.zip

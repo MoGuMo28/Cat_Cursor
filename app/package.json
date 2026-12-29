@@ -1,0 +1,15 @@
+{
+  "name": "cat-cursor",
+  "private": true,
+  "scripts": {
+    "build": "esbuild web/main.ts --bundle --alias:@napi-rs/canvas=./web/native.ts --outfile=dist/main.js && node copy.cjs",
+    "tauri": "tauri",
+    "test": "npm run build && node test.cjs",
+    "icons": "tauri icon ../assets/tray.png --fit contain"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1"
+  }
+}

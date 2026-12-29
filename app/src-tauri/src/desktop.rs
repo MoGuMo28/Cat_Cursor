@@ -1,0 +1,82 @@
+use tauri::{App,Manager,WebviewWindow,WebviewUrl,WebviewWindowBuilder,PhysicalPosition,PhysicalSize};
+use tauri::tray::{TrayIconBuilder,TrayIconEvent,MouseButtonState};
+
+#[cfg(target_os="windows")]
+fn buttons()->u8 {
+    #[link(name="user32")]
+    extern "system" {fn GetAsyncKeyState(key:i32)->i16;}
+    unsafe { (GetAsyncKeyState(1)<0) as u8 | (((GetAsyncKeyState(2)<0) as u8)<<1) }
+}
+#[cfg(target_os="macos")]
+fn buttons()->u8 {
+    #[link(name="CoreGraphics",kind="framework")]
+    extern "C" {fn CGEventSourceButtonState(state:i32,button:u32)->bool;}
+    unsafe {CGEventSourceButtonState(0,0) as u8 | ((CGEventSourceButtonState(0,1) as u8)<<1)}
+}
+#[cfg(not(any(target_os="macos",target_os="windows")))]
+fn buttons()->u8 {0}
+
+#[tauri::command]
+pub fn input(window:WebviewWindow,x:Option<i32>,y:Option<i32>,size:u32)->Result<(f64,f64,u8,f64),String>{
+    if window.label()!="pet" {return Err("pet only".into())}
+    let p=window.cursor_position().map_err(|e|e.to_string())?;
+    if let (Some(x),Some(y))=(x,y){
+        if (64..=2048).contains(&size){
+            let pos=PhysicalPosition::new(x,y);
+            if window.outer_position().ok()!=Some(pos){let _=window.set_position(pos);}
+            if window.inner_size().ok().map(|s|s.width)!=Some(size){let _=window.set_size(PhysicalSize::new(size,size));}
+            if window.is_visible().ok()==Some(false){let _=window.show();}
+        }
+    }
+    Ok((p.x,p.y,buttons(),window.scale_factor().unwrap_or(1.0)))
+}
+
+#[tauri::command]
+pub fn action(window:WebviewWindow,name:String){
+    let app=window.app_handle();
+    match name.as_str(){
+        "drag"=>{let _=window.start_dragging();}
+        "hide"=>{let _=window.hide();}
+        "min"=>{let _=window.minimize();}
+        "quit"=>app.exit(0),
+        "show"=>if let Some(w)=app.get_webview_window("main"){
+            let _=w.show();let _=w.unminimize();let _=w.set_focus();
+        },
+        "wide"|"narrow"=>{
+            let width=if name=="wide"{1000.}else{560.};
+            let _=window.set_size(tauri::LogicalSize::new(width,640.));
+            if let (Ok(Some(m)),Ok(p),Ok(s))=(window.current_monitor(),window.outer_position(),window.outer_size()){
+                let edge=m.position().x+m.size().width as i32-s.width as i32;
+                if p.x>edge {let _=window.set_position(PhysicalPosition::new(edge.max(m.position().x),p.y));}
+            }
+        }
+        _=>{}
+    }
+}
+pub fn setup(app:&mut App)->Result<(),Box<dyn std::error::Error>>{
+    let main=app.get_webview_window("main").unwrap();
+    let hide=main.clone();
+    main.on_window_event(move |e|if let tauri::WindowEvent::CloseRequested{api,..}=e{api.prevent_close();let _=hide.hide();});
+    let pet=WebviewWindowBuilder::new(app,"pet",WebviewUrl::App("index.html?pet".into()))
+        .transparent(true).decorations(false).shadow(false).always_on_top(true).skip_taskbar(true)
+        .focused(false).visible(false).inner_size(256.,256.).build()?;
+    pet.set_ignore_cursor_events(true)?;
+    let menu=WebviewWindowBuilder::new(app,"menu",WebviewUrl::App("index.html?menu".into()))
+        .decorations(false).always_on_top(true).skip_taskbar(true).visible(false).resizable(false)
+        .inner_size(288.,322.).build()?;
+    let hide=menu.clone();
+    menu.on_window_event(move|e|if let tauri::WindowEvent::CloseRequested{api,..}=e{api.prevent_close();let _=hide.hide();});
+    TrayIconBuilder::new().icon(app.default_window_icon().unwrap().clone())
+        .tooltip("Cat Cursor Next").on_tray_icon_event(move |_,event|{
+            if let TrayIconEvent::Click{position:p,button_state:MouseButtonState::Up,..}=event{
+                if let (Ok(Some(m)),Ok(s))=(menu.monitor_from_point(p.x,p.y),menu.outer_size()){
+                    let a=m.work_area();
+                    let x=(p.x as i32-s.width as i32/2).min(a.position.x+a.size.width as i32-s.width as i32).max(a.position.x);
+                    let y=(p.y as i32-s.height as i32).min(a.position.y+a.size.height as i32-s.height as i32).max(a.position.y);
+                    let _=menu.set_position(PhysicalPosition::new(x,y));
+                }
+                let _=menu.show();let _=menu.set_focus();
+            }
+        }).build(app)?;
+    Ok(())
+}
