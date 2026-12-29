@@ -1,21 +1,24 @@
+import type {renderer as createRenderer} from '../engine'
+import type {Prefs} from '../settings'
+import type {PlatformAdapter,Placement} from '../platform'
+import type {sound as createSound} from '../audio'
+import {ToyController} from '../interaction/yarn'
 import {replace} from './library'
 import {FrameClock,restFrameLimit} from '../renderer/clock'
 import type {Trigger} from '../core/behavior'
 import {cues} from '../audio'
-export function game(mode,stage,p,renderer,invoke,sound,resume){
+export function game(mode:string,stage:HTMLCanvasElement,p:Prefs,renderer:typeof createRenderer,platform:PlatformAdapter,sound:ReturnType<typeof createSound>,resume:()=>void){
  if(mode!=='mobile'&&mode!=='pet')return
  const desktop=mode==='pet'
  const sprite=document.createElement('canvas')
  sprite.width=sprite.height=512
- const draw=renderer(sprite),ctx=stage.getContext('2d')
+ const draw=renderer(sprite),ctx=stage.getContext('2d')!
  const clock=new FrameClock()
- let quietSince=0,sent=null,state=''
- let last=0,buttons=0,pos=null,scale=1,next=0,tx=130,ty=160,x,y
- let center=[130,130],touch=null,queue:Trigger[]=[],ball={x:60,y:80,a:0}
- const moveBall=(a,b)=>{ball.a+=(a-ball.x)/16;ball.x=a;ball.y=b}
- if(desktop)window.addEventListener('storage',e=>{
-  if(e.key==='cat.ball')queue.push(e.newValue?'yarn':'drop')
- })
+ let quietSince=0,sent:Placement|null=null,state=''
+ let last=0,buttons=0,pos:Placement|null=null,scale=1,next=0,tx=130,ty=160,x:number|undefined,y:number|undefined
+ let center=[130,130],touch:{id:number;a:number;b:number;kind:string;cancelled?:boolean}|null=null,queue:Trigger[]=[],ball={x:60,y:80,a:0}
+ const moveBall=(a:number,b:number)=>{ball.a+=(a-ball.x)/16;ball.x=a;ball.y=b}
+ const toys=new ToyController(platform.display)
  if(!desktop){
   stage.onpointerdown=e=>{
    if(touch)return
@@ -41,7 +44,7 @@ export function game(mode,stage,p,renderer,invoke,sound,resume){
   }
   stage.onpointercancel=()=>{if(touch)touch.cancelled=true}
  }
- return async function tick(t){
+ return async function tick(t:number){
   const fps=p['FPS limit (0 = auto)']
   if(!desktop&&fps&&last&&t-last<1000/fps-1)return
   const dt=Math.min(80,t-last);last=t
@@ -49,21 +52,16 @@ export function game(mode,stage,p,renderer,invoke,sound,resume){
   let w=desktop?100000:stage.clientWidth,h=desktop?100000:stage.clientHeight
   if(!w||!h)return
   let draggingBall=false
-  const kick=(x,y,yaw,side,scale)=>invoke('kick',{x,y,yaw,side,scale})
   if(desktop){
-   const [mx,my,b,dpi,events=[],dragging=false]=await invoke('input',pos!==sent?pos:{x:null,y:null,size:0})
+   const sample=await platform.input.sample(pos!==sent?pos:null,toys.placement())
    sent=pos
+   const {x:mx,y:my,buttons:b,dragging}=toys.sample(sample,dt/1000,p.Paws,queue)
    draggingBall=dragging
-   for(const event of events){
-    if(event!=='tap')queue.push(event)
-    else if(p.Paws)queue.push('left')
-    else await kick(mx,my,0,'left',1.16)
-   }
    if(mx+offset!==tx||my+offset!==ty||buttons!==b||queue.length)quietSince=t
-   scale=dpi
+   scale=sample.dpi
    tx=mx+offset;ty=my+offset
    if((b^buttons)&4)queue.push((b&4)?'grab':'drop')
-   if(p.Paws&&(b&3)!==(buttons&3)&&(b&3))queue.push(['','left','right','both'][b&3])
+   if(p.Paws&&(b&3)!==(buttons&3)&&(b&3))queue.push((['left','left','right','both'] as const)[b&3])
    buttons=b
   }else{
    if(!touch&&t>next){
@@ -85,8 +83,8 @@ export function game(mode,stage,p,renderer,invoke,sound,resume){
   state=frame.state
   replace(sprite,p.coat,frame.state,t)
   queue=[]
-  if(desktop&&window.catMacPreview&&frame.hit&&!draggingBall){
-   await kick(frame.hit.x-offset,frame.hit.y-offset,frame.yaw,frame.hit.side||'left',p.Size*.0116)
+  if(desktop&&frame.hit&&!draggingBall){
+   toys.kick({x:frame.hit.x-offset,y:frame.hit.y-offset},frame.yaw,frame.hit.side||'left',p.Size*.0116)
   }
   if(frame.step)sound(cues[frame.state]||'Walk')
   if(frame.strike&&frame.hit)sound(cues[frame.state])

@@ -7,8 +7,20 @@ fn buttons()->u8 {
     extern "system" {fn GetAsyncKeyState(key:i32)->i16;}
     unsafe { (GetAsyncKeyState(1)<0) as u8 | (((GetAsyncKeyState(2)<0) as u8)<<1) }
 }
+#[derive(serde::Deserialize)]
+pub struct Point { x:i32, y:i32, dpi:f64 }
+#[derive(serde::Serialize)]
+struct Area { x:i32, y:i32, width:u32, height:u32 }
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InputFrame {
+    x:f64, y:f64, buttons:u8, dpi:f64, area:Area, ball_visible:bool, edges:Vec<BallEdge>
+}
+#[derive(serde::Serialize)]
+struct BallEdge { x:f64, y:f64, down:bool }
+
 #[tauri::command]
-pub fn input(window:WebviewWindow,x:Option<i32>,y:Option<i32>,size:u32)->Result<(f64,f64,u8,f64),String>{
+pub fn input(window:WebviewWindow,x:Option<i32>,y:Option<i32>,size:u32,ball:Option<Point>)->Result<InputFrame,String>{
     if window.label()!="pet" {return Err("pet only".into())}
     let p=window.cursor_position().map_err(|e|e.to_string())?;
     if let (Some(x),Some(y))=(x,y){
@@ -21,12 +33,19 @@ pub fn input(window:WebviewWindow,x:Option<i32>,y:Option<i32>,size:u32)->Result<
     let b=buttons();
     #[cfg(windows)]
     let b=b|if crate::win::dragging(b&1!=0){4}else{0};
-    Ok((p.x,p.y,b,window.scale_factor().unwrap_or(1.0)))
-}
-
-#[tauri::command]
-pub fn move_ball(window:WebviewWindow,x:i32,y:i32){
-    if window.label()=="yarn"{let _=window.set_position(PhysicalPosition::new(x,y));}
+    let screen=window.monitor_from_point(p.x,p.y).map_err(|e|e.to_string())?
+        .or_else(|| window.current_monitor().ok().flatten()).ok_or("No display")?;
+    let a=screen.work_area();
+    let area=Area{x:a.position.x,y:a.position.y,width:a.size.width,height:a.size.height};
+    let mut visible=false;
+    if let Some(view)=window.app_handle().get_webview_window("yarn"){
+        visible=view.is_visible().unwrap_or(false);
+        if let Some(center)=ball.filter(|c|visible && c.dpi>0.0 && c.dpi<=8.0){
+            let r=(28.0*center.dpi).round() as i32;
+            let _=view.set_position(PhysicalPosition::new(center.x.saturating_sub(r),center.y.saturating_sub(r)));
+        }
+    }
+    Ok(InputFrame{x:p.x,y:p.y,buttons:b,dpi:screen.scale_factor(),area,ball_visible:visible,edges:vec![]})
 }
 
 #[tauri::command]
@@ -34,7 +53,7 @@ pub fn action(window:WebviewWindow,name:String){
     let app=window.app_handle();
     match name.as_str(){
         "ball-on"|"ball-off"=>if let Some(ball)=app.get_webview_window("yarn"){
-            if name=="ball-on"{let _=ball.show();}else{let _=ball.hide();}
+            if name=="ball-on" && !ball.is_visible().unwrap_or(false){let _=ball.show();if let Some(pet)=app.get_webview_window("pet"){let _=pet.set_always_on_top(true);}}else if name=="ball-off"{let _=ball.hide();}
         },
         "drag"=>{let _=window.start_dragging();}
         "hide"=>{let _=window.hide();}

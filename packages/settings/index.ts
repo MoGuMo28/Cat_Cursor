@@ -81,7 +81,12 @@ export class Settings{
  private persist(){
   try{
    const old=this.storage.getItem(storageKey)
-   if(old&&!decode(old)&&JSON.parse(old)?.version>2)throw Error('Newer settings version')
+   if(old&&!decode(old)){
+    let version=0
+    try{version=JSON.parse(old)?.version}catch{}
+    if(version>2)throw Error('Newer settings version')
+    this.storage.setItem(storageKey+'.invalid',old)
+   }
    if(old&&decode(old))this.storage.setItem(storageKey+'.backup',old)
    this.storage.setItem(storageKey,JSON.stringify(this.data))
   }catch(error){console.warn('Preferences are in memory only',error)}

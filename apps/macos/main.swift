@@ -29,20 +29,21 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
         showSettings()
         if CommandLine.arguments.contains("--yarn-test") {
             let p = CGPoint(x:NSScreen.screens[0].visibleFrame.midX,y:NSScreen.screens[0].visibleFrame.midY)
-            testTarget = p
+            testTarget = CGPoint(x:p.x-95,y:p.y)
             DispatchQueue.main.asyncAfter(deadline:.now()+2) {
-                self.yarn.show(false)
                 self.yarn.show(true)
                 self.showSettings()
-                self.yarn.center = p
-                self.yarn.step(p,0)
+                self.testTarget = p
+                DispatchQueue.main.asyncAfter(deadline:.now()+1) {
                 guard self.checkOverlayOrder() else { exit(1) }
-                self.yarn.begin(p)
-                self.yarn.end()
+                print("Initial ball",self.yarn.center,"target",p)
+                guard hypot(self.yarn.center.x-p.x,self.yarn.center.y-p.y)<2 else { exit(1) }
+                self.yarn.edges = [(true,p),(false,p)]
                 DispatchQueue.main.asyncAfter(deadline:.now()+1) {
                     let travel = hypot(self.yarn.center.x-p.x,self.yarn.center.y-p.y)
                     print("Tap travel in points",travel,"scale",self.yarn.window!.backingScaleFactor)
                     exit(travel>20 && self.checkOverlayOrder() ? 0 : 1)
+                }
                 }
             }
         }
@@ -133,8 +134,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
         let bridge = config.userContentController
         bridge.addScriptMessageHandler(self, contentWorld: .page, name: "native")
         bridge.addUserScript(WKUserScript(source: """
-        window.catMacPreview=true;
-        window.__TAURI__={core:{invoke:(cmd,args)=>window.webkit.messageHandlers.native.postMessage({cmd,args:args||{}})}}
+        window.catHost={invoke:(cmd,args)=>window.webkit.messageHandlers.native.postMessage({cmd,args:args||{}})}
         """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let web = WKWebView(frame: rect, configuration: config)
         web.setValue(false, forKey: "drawsBackground")
@@ -179,21 +179,26 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
                 if w.frame != frame { w.setFrame(frame, display:false) }
             }
             inputCount += 1
-            yarn.update()
             let mouse = testTarget ?? NSEvent.mouseLocation
-            let held = yarn.origin != nil
-            let p = held ? yarn.center : mouse
-            let over = yarn.window?.isVisible == true && yarn.hitBall(mouse)
-            let buttons = NSEvent.pressedMouseButtons & (held || over ? 2 : 3)
-            let events = yarn.events
-            yarn.events.removeAll(keepingCapacity:true)
-            return replyHandler([p.x*scale,(top-p.y)*scale,buttons,scale,events,yarn.dragging] as [Any],nil)
-        case "kick" where w === windows["pet"]:
-            if yarn.window?.isVisible == true, let x = args["x"] as? Double,
-               let y = args["y"] as? Double, let yaw = args["yaw"] as? Double,
-               let side = args["side"] as? String, let size = args["scale"] as? Double {
-                yarn.kick(CGPoint(x:x/scale,y:top-y/scale),yaw,side,size)
+            let monitor = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.screens[0]
+            let area = monitor.visibleFrame
+            let dpi = monitor.backingScaleFactor
+            if let ball = args["ball"] as? [String:Double], let bx = ball["x"], let by = ball["y"] {
+                let ballScale = ball["dpi"] ?? dpi
+                yarn.place(CGPoint(x:bx/ballScale,y:top-by/ballScale))
             }
+            yarn.updateHitTest(mouse)
+            let edges: [[String:Any]] = yarn.edges.map { down, point in
+                ["down":down,"x":point.x*dpi,"y":(top-point.y)*dpi]
+            }
+            yarn.edges.removeAll(keepingCapacity:true)
+            let result: [String:Any] = [
+                "x":mouse.x*dpi,"y":(top-mouse.y)*dpi,"dpi":dpi,
+                "buttons":NSEvent.pressedMouseButtons & 3,
+                "area":["x":area.minX*dpi,"y":(top-area.maxY)*dpi,"width":area.width*dpi,"height":area.height*dpi],
+                "ballVisible":yarn.visible,"edges":edges
+            ]
+            return replyHandler(result,nil)
         case "action" where w === windows["desktop"]:
             switch args["name"] as? String {
             case "ball-on": yarn.show(true)

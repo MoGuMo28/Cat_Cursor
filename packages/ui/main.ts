@@ -1,3 +1,4 @@
+import {connect} from '../platform'
 import {Settings,storageKey,definitions} from '../settings'
 import {coats,names,labels,clips,theme} from '../resources'
 import {gallery,windowKeys,styleOption} from './gallery'
@@ -8,15 +9,15 @@ import {sound,cues} from '../audio'
 import {FrameClock,restFrameLimit} from '../renderer/clock'
 import {game} from './play'
 const $=(id:string)=>document.getElementById(id)!
-const mode=location.search.slice(1)||(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?'mobile':'desktop')
+const platform=connect()
+const {mode}=platform
 document.body.className=mode
 const desktopSettings=mode==='desktop'
 let updateGallery:undefined|(()=>void)
 if(desktopSettings)windowKeys()
-const invoke=window.__TAURI__?.core.invoke
-const action=(name:string)=>invoke?.('action',{name})
-const windows=/Windows/i.test(navigator.userAgent)
-const settings=new Settings(localStorage)
+const action=platform.windows.action
+const windows=platform.capabilities.customCursor
+const settings=new Settings(platform.storage)
 const prefs=settings.values
 for(const [key,value] of Object.entries(theme.tokens))document.documentElement.style.setProperty('--'+key,value)
 const stage=$('stage') as HTMLCanvasElement
@@ -43,7 +44,7 @@ function refresh(){
  if(updateGallery)updateGallery()
  else $('actions').querySelectorAll('canvas').forEach((c,i)=>poster(c,prefs.coat,i))
  if(tab===2)options()
- if(mode==='menu')document.querySelector('b').textContent=names[coats.indexOf(prefs.coat)]
+ if(mode==='menu')document.querySelector('b')!.textContent=names[coats.indexOf(prefs.coat)]
 }
 window.onstorage=e=>{
  if(e.key===storageKey){settings.sync(e.newValue);if(!['pet','yarn','float'].includes(mode)){refresh();options()}}
@@ -54,12 +55,12 @@ function options(){
  choose('tabs',tab)
  if(tab===2)return library($('options'),prefs.coat,clips[selected],names[coats.indexOf(prefs.coat)]+' / '+labels[selected])
  $('options').replaceChildren()
- if(tab===1&&/Android/i.test(navigator.userAgent)&&invoke){
+ if(tab===1&&platform.capabilities.overlay){
   const note=document.createElement('p')
   for(const title of ['Start overlay','Stop overlay']){
    const b=document.createElement('button');b.textContent=title
    b.onclick=async()=>{
-    try{await invoke('overlay',{coat:title==='Start overlay'?prefs.coat:''});note.textContent='Done'}
+    try{await platform.system.overlay(title==='Start overlay'?prefs.coat:'');note.textContent='Done'}
     catch(e){note.textContent=String(e)}
    }
    $('options').append(b)
@@ -67,6 +68,7 @@ function options(){
   $('options').append(note)
  }
  for(const def of definitions){
+  if(def.platforms&&mode==='mobile')continue
   if(def.category!==tabs[tab]||def.requires&&prefs['Use web motion'])continue
   const key=def.id
   const row=document.createElement('label'),input=document.createElement('input')
@@ -79,14 +81,14 @@ function options(){
    }
    select.value=windows?prefs.Cursor:'System'
    select.onchange=async()=>{
-    try{await invoke?.('cursor',{style:select.value});settings.set('Cursor',select.value)}
+    try{await platform.cursor.set(select.value);settings.set('Cursor',select.value)}
     catch{settings.set('Cursor',select.value='System')}
     save()
    }
    row.append(select);$('options').append(row);continue
   }
   if(typeof prefs[key]==='boolean'){
-   input.type='checkbox';input.checked=prefs[key]
+   input.type='checkbox';input.checked=!!prefs[key]
    input.onchange=()=>{settings.set(key,input.checked);save();if(key==='Use web motion')options()}
   }else{
    const slider=def.control==='range'
@@ -105,7 +107,7 @@ function options(){
   if(desktopSettings)styleOption(row,key,input)
  }
 }
-if(mode==='yarn'){yarn(stage,invoke)}else if(mode==='float'){
+if(mode==='yarn'){yarn(stage)}else if(mode==='float'){
  document.body.className='pet'
  settings.set('coat',coats.includes(location.hash.slice(1))?location.hash.slice(1):'black','temporary')
  window.pose=(name:string)=>{selected=Math.max(0,clips.indexOf(name));start=performance.now()}
@@ -117,12 +119,12 @@ if(mode==='yarn'){yarn(stage,invoke)}else if(mode==='float'){
  }))
  if(desktopSettings)updateGallery=gallery(()=>coats.indexOf(prefs.coat))
  choose('actions',selected);refresh()
- for(const name of ['min','hide','show','quit'])$(name).onclick=()=>action(name)
+ for(const name of ['min','hide','show','quit'] as const)$(name).onclick=()=>action(name)
  $('yarn').onclick=()=>{settings.set('Yarn ball',!prefs['Yarn ball']);save();refresh()}
- document.querySelector('header').onpointerdown=e=>{
-  if(!e.target.closest('button')&&mode!=='mobile')action('drag')
+ document.querySelector('header')!.onpointerdown=e=>{
+  if(e.target instanceof Element&&!e.target.closest('button')&&mode!=='mobile')action('drag')
  }
- const aside=document.querySelector('aside')
+ const aside=document.querySelector('aside')!
  $('prefs').onclick=()=>{
   aside.hidden=!aside.hidden;$('prefs').classList.toggle('active',!aside.hidden)
   if(mode!=='mobile')action(aside.hidden?'narrow':'wide')
@@ -149,20 +151,20 @@ if(mode==='yarn'){yarn(stage,invoke)}else if(mode==='float'){
  }
 }
 if(mode==='desktop'){
- if(windows&&invoke&&prefs.Cursor!=='System')invoke('cursor',{style:prefs.Cursor}).catch(()=>{settings.set('Cursor','System');save();options()})
- localStorage.removeItem('cat.ball')
+ if(windows&&prefs.Cursor!=='System')platform.cursor.set(prefs.Cursor).catch(()=>{settings.set('Cursor','System');save();options()})
+
  action(prefs['Yarn ball']?'ball-on':'ball-off')
 }
 if(mode!=='yarn'){
 const render=renderer(stage)
-const live=game(mode,stage,prefs,renderer,invoke,play,()=>{preview=false;choose('actions',-1)})
+const live=game(mode,stage,prefs,renderer,platform,play,()=>{preview=false;choose('actions',-1)})
 const clock=new FrameClock()
 let lastSound=''
 async function tick(t:number){
  if((mode==='desktop'||mode==='menu')&&document.hidden){
   setTimeout(()=>requestAnimationFrame(tick),350);return
  }
- if(mode==='pet'||!preview)await live(t)
+ if(mode==='pet'||!preview)await live?.(t)
  else{
   const i=mode==='menu'?0:selected
   const elapsed=Math.max(0,t-start),clip=clips[i]

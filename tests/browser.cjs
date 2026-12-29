@@ -42,7 +42,7 @@ const url='https://cat.test/index.html'
   window.__TAURI__={core:{invoke:async(cmd,pos)=>{
    if(cmd==='input'){
     const i=window.framesSeen.push(pos)
-    return [400+i*3,200,i<5?1:i<8?5:0,1]
+    return {x:400+i*3,y:200,buttons:i<5?1:i<8?5:0,dpi:1,area:{x:0,y:0,width:1280,height:720},ballVisible:false,edges:[]}
    }
   }}}
  })
