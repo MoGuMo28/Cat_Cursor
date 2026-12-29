@@ -4,7 +4,25 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
 static class Theme {
- public const string FontName="Comic Sans MS";
+ static readonly System.Drawing.Text.PrivateFontCollection fonts=new System.Drawing.Text.PrivateFontCollection();
+ public static readonly FontFamily Typeface;
+ [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+ static extern IntPtr AddFontMemResourceEx(IntPtr data,int length,IntPtr reserved,out uint count);
+ static Theme(){
+  // Keep the font data alive for both GDI (native controls) and GDI+.
+  foreach(string style in new[]{"Regular","Bold"}){
+   using(var stream=typeof(Theme).Assembly.GetManifestResourceStream("Fredoka-"+style+".ttf"))
+   using(var reader=new System.IO.BinaryReader(stream)){
+    var bytes=reader.ReadBytes((int)stream.Length);
+    var data=System.Runtime.InteropServices.Marshal.AllocHGlobal(bytes.Length);
+    System.Runtime.InteropServices.Marshal.Copy(bytes,0,data,bytes.Length);
+    uint count;
+    AddFontMemResourceEx(data,bytes.Length,IntPtr.Zero,out count);
+    fonts.AddMemoryFont(data,bytes.Length);
+   }
+  }
+  Typeface=fonts.Families[0];
+ }
  public static GraphicsPath Pill(int w,int h){
   var p=new GraphicsPath();
   int d=h-2;

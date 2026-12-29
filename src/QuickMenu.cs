@@ -29,7 +29,7 @@ sealed class QuickMenu:Form {
   };
  }
  public QuickMenu(Options o,Action apply,Action yarn,Action pointer,Action settings,Action quit){
-  opt=o;Text="Cat Cursor";Font=new Font(Theme.FontName,10);
+  opt=o;Text="Cat Cursor";Font=new Font(Theme.Typeface,10);
   FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;DoubleBuffered=true;
   StartPosition=FormStartPosition.Manual;ClientSize=new Size(288,322);
   BackColor=Color.FromArgb(246,246,243);ForeColor=Color.FromArgb(29,27,24);Chrome.Round(this);
@@ -57,7 +57,7 @@ sealed class QuickMenu:Form {
    g.DrawRectangle(pen,0,0,Width-1,Height-1);
    foreach(int y in new[]{154,211})g.DrawLine(pen,16,y,272,y);
   }
-  using(var f=new Font(Theme.FontName,17,FontStyle.Bold))
+  using(var f=new Font(Theme.Typeface,17,FontStyle.Bold))
   using(var b=new SolidBrush(ForeColor))g.DrawString(Text,f,b,16,23);
   g.DrawString(Pets[(int)opt.Coat],Font,Brushes.DimGray,19,60);
   g.DrawImage(atlas,new Rectangle(167,11,82,82),128*(int)opt.Coat,0,128,128,GraphicsUnit.Pixel);

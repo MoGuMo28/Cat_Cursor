@@ -42,7 +42,7 @@ sealed class SettingsWindow:Form {
  int pet,motion=2;
  static readonly Bitmap portraits=new Bitmap(typeof(SettingsWindow).Assembly.GetManifestResourceStream("pets.png"));
  static readonly Bitmap actions=new Bitmap(typeof(SettingsWindow).Assembly.GetManifestResourceStream("actions.png"));
- readonly Font captionFont=new Font(Theme.FontName,14,FontStyle.Regular,GraphicsUnit.Pixel);
+ readonly Font captionFont=new Font(Theme.Typeface,14,FontStyle.Regular,GraphicsUnit.Pixel);
  // Crop around each face so eyes remain distinct at 24 px.
  static readonly Rectangle[] faces={
   new Rectangle(19,0,78,78),new Rectangle(19,0,78,78),new Rectangle(20,12,84,84),
@@ -163,7 +163,7 @@ sealed class SettingsWindow:Form {
   b.SetBounds(x,14,34,30);b.Click+=(s,e)=>click();hints.SetToolTip(b,name);left.Controls.Add(b);return b;
  }
  public SettingsWindow(Options o,Action<Options> apply){
-  opt=o;save=apply;Text="Cat Cursor   /   Settings";Font=new Font(Theme.FontName,10);
+  opt=o;save=apply;Text="Cat Cursor   /   Settings";Font=new Font(Theme.Typeface,10);
   FormBorderStyle=FormBorderStyle.None;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
   ClientSize=new Size(560,640);BackColor=Color.White;
   left.SetBounds(0,0,560,640);left.BackColor=mist;Controls.Add(left);
