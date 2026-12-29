@@ -1,17 +1,17 @@
 import {replace} from './library'
-export function restFrameLimit(state:string,cap:number){
- const target=state==='lieDown'||state==='sleep'||state==='wake'?60:12
- return Math.min(target,cap||target)
-}
+import {FrameClock,restFrameLimit} from '../renderer/clock'
+import type {Trigger} from '../core/behavior'
+import {cues} from '../audio'
 export function game(mode,stage,p,renderer,invoke,sound,resume){
  if(mode!=='mobile'&&mode!=='pet')return
  const desktop=mode==='pet'
  const sprite=document.createElement('canvas')
  sprite.width=sprite.height=512
  const draw=renderer(sprite),ctx=stage.getContext('2d')
- let quietSince=0,due=0,previousLimit=0,sent=null,state=''
+ const clock=new FrameClock()
+ let quietSince=0,sent=null,state=''
  let last=0,buttons=0,pos=null,scale=1,next=0,tx=130,ty=160,x,y
- let center=[130,130],touch=null,queue=[],ball={x:60,y:80,a:0}
+ let center=[130,130],touch=null,queue:Trigger[]=[],ball={x:60,y:80,a:0}
  const moveBall=(a,b)=>{ball.a+=(a-ball.x)/16;ball.x=a;ball.y=b}
  if(desktop)window.addEventListener('storage',e=>{
   if(e.key==='cat.ball')queue.push(e.newValue?'yarn':'drop')
@@ -79,21 +79,17 @@ export function game(mode,stage,p,renderer,invoke,sound,resume){
   const size=Math.round(256*p.Size*scale/100)
   if(desktop){
    const limit=t-quietSince>1800&&dist<1?restFrameLimit(state,fps):fps
-   // Keep the fractional deadline when the refresh rate isn't divisible by the cap.
-   if(queue.length||limit!==previousLimit)due=t
-   previousLimit=limit
-   if(limit&&t<due-1)return
-   if(limit)due=Math.max(t+500/limit,due+1000/limit)
+   if(!clock.ready(t,limit,queue.length>0))return
   }
-  const frame=draw([t,x,y,w,h,size/2.56,p.coat,p['Sit after (s)'],p['Sleep after (s)'],+p.Shake,...queue].join(' '))
+  const frame=draw.live({time:t,x,y,width:w,height:h,percent:size/2.56,coat:p.coat,sit:p['Sit after (s)'],sleep:p['Sleep after (s)'],shake:p.Shake,events:queue})
   state=frame.state
   replace(sprite,p.coat,frame.index,t)
   queue=[]
   if(desktop&&window.catMacPreview&&frame.hit&&!draggingBall){
    await kick(frame.hit.x-offset,frame.hit.y-offset,frame.yaw,frame.hit.side||'left',p.Size*.0116)
   }
-  if(frame.step)sound(frame.state==='run'?'Run':'Walk')
-  if(frame.strike)sound(({left:'Left',right:'Right',both:'Both'})[frame.hit.side])
+  if(frame.step)sound(cues[frame.state]||'Walk')
+  if(frame.strike&&frame.hit)sound(cues[frame.state])
   ctx.clearRect(0,0,stage.width,stage.height)
   if(desktop){
    if(pos?.x!==frame.left-offset||pos?.y!==frame.top-offset||size!==pos?.size)

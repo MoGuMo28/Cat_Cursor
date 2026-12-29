@@ -1,9 +1,10 @@
 import {gallery,windowKeys,styleOption} from './gallery'
 import {yarn} from './yarn'
 import {library,replace} from './library'
-import createRenderer from '../../src/frame'
-import drawGirl from '../../src/whaleGirl'
-import {game,restFrameLimit} from './play'
+import {renderer,clips,duration} from '../engine'
+import {sound,cues} from '../audio'
+import {FrameClock,restFrameLimit} from '../renderer/clock'
+import {game} from './play'
 const $=(id:string)=>document.getElementById(id)!
 const mode=location.search.slice(1)||(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?'mobile':'desktop')
 document.body.className=mode
@@ -20,28 +21,9 @@ const prefs={Cursor:'System',coat:'black',Size:100,Opacity:100,'Sit after (s)':1
 Object.assign(prefs,JSON.parse(localStorage.getItem(store)||'{}'))
 const coats=['black','orange','dog','pug','dachshund','hamster','rabbit','whaleGirl']
 const names=['Black cat','Ginger cat','Dog','Pug','Dachshund','Hamster','Rabbit','Whale Girl']
-const clips=CatClips.names
 const labels='Idle Walk Run Sit Spin Rest Sleep Wake Left Right Both Dizzy Purr Drag Call Roll'.split(' ')
 const stage=$('stage') as HTMLCanvasElement
-const renderer=(c:HTMLCanvasElement)=>createRenderer(c,drawGirl)
-const sound=()=>{
- let audio:AudioContext
- return (key:string)=>{
-  if(!prefs.Sound||!prefs[key]||!prefs.Volume)return
-  audio??=new AudioContext()
-  if(audio.state==='suspended')audio.resume()
-  const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime
-  const walk=key==='Walk'||key==='Run'
-  osc.frequency.setValueAtTime(walk?190:340,t)
-  osc.frequency.exponentialRampToValueAtTime(walk?380:85,t+.043)
-  osc.frequency.exponentialRampToValueAtTime(95,t+.088)
-  gain.gain.setValueAtTime(0,t)
-  gain.gain.linearRampToValueAtTime(prefs.Volume*(walk?.001:.002),t+.006)
-  gain.gain.exponentialRampToValueAtTime(.0001,t+.095)
-  osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+.1)
- }
-}
-const play=sound()
+const play=sound(prefs)
 let selected=macSettings?2:0,yaw=0,start=0,preview=mode!=='mobile'
 function save(){if(mode==='desktop'||mode==='menu')action(prefs['Yarn ball']?'ball-on':'ball-off');localStorage.setItem(store,JSON.stringify(prefs))}
 function choose(group:string,i:number){
@@ -55,8 +37,8 @@ function tile(group:string,name:string,click:()=>void){
  $(group).append(b)
  return c
 }
-function poster(c,coat,i){
- renderer(c)('300 128 128 500 500 100 '+coat+' 1 5 0 preview='+clips[i]+'=0')
+function poster(c:HTMLCanvasElement,coat:string,i:number){
+ renderer(c).preview(300,coat,clips[i])
 }
 function refresh(){
  choose('pets',coats.indexOf(prefs.coat))
@@ -180,7 +162,8 @@ if(mode==='desktop'){
 if(mode!=='yarn'){
 const render=renderer(stage)
 const live=game(mode,stage,prefs,renderer,invoke,play,()=>{preview=false;choose('actions',-1)})
-let last=-1,lastSound=''
+const clock=new FrameClock()
+let lastSound=''
 async function tick(t:number){
  if((mode==='desktop'||mode==='menu')&&document.hidden){
   setTimeout(()=>requestAnimationFrame(tick),350);return
@@ -189,17 +172,16 @@ async function tick(t:number){
  else{
   const i=mode==='menu'?0:selected
   const elapsed=Math.max(0,t-start),clip=clips[i]
-  const cycle=Math.floor(elapsed/1000/CatClips.clips[clip].duration)
+  const cycle=Math.floor(elapsed/duration(clip))
   const key=i+':'+cycle+':'+start
-  if(key!==lastSound&&[1,2,8,9,10].includes(i))play(labels[i])
+  if(key!==lastSound&&cues[clip])play(cues[clip])
   lastSound=key
   const cap=prefs['FPS limit (0 = auto)']
   const limit=mode==='menu'?10:mode==='float'?30:
    !document.hasFocus()&&mode==='desktop'?restFrameLimit(clip,cap):cap
-  if(!limit||last<0||t-last>=1000/limit-1){
-   render([elapsed,128,128,500,500,100,prefs.coat,1,5,0,'preview='+clip+'='+yaw].join(' '))
+  if(clock.ready(t,limit)){
+   render.preview(elapsed,prefs.coat,clip,yaw)
    replace(stage,prefs.coat,i,elapsed)
-   last=t
   }
  }
  requestAnimationFrame(tick)
