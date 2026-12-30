@@ -10,7 +10,8 @@ render-error.txt
 library/
 assets/actions.png
 .runtime/
-!/CatCursor.exe
+assets/runtime-win-x64.zip.*
+assets/CatDesktop.ico
 assets/portraits.png
 
 /build/

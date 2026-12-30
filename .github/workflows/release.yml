@@ -1,0 +1,49 @@
+name: Publish Windows stable
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected vX.Y.Z' }
+          ./build.ps1
+          $version = node -v
+          Invoke-WebRequest "https://raw.githubusercontent.com/nodejs/node/$version/LICENSE" -OutFile build/stable/runtime/NODE-LICENSE.txt
+          Compress-Archive -Path build/stable/* -DestinationPath build/CatCursor-Windows-x64.zip
+          Expand-Archive build/CatCursor-Windows-x64.zip -DestinationPath "$env:RUNNER_TEMP/portable"
+          Push-Location "$env:RUNNER_TEMP/portable"
+          $env:NODE_PATH = "$pwd/runtime/node_modules"
+          ./runtime/node.exe -e "const r=require('./src/animate'); if(r('100 128 128 800 600 100 black 1 5 0').length!==262172) process.exit(1)"
+          if ($LASTEXITCODE -ne 0) { throw 'Animation smoke test failed' }
+          Pop-Location
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stable
+          path: build/CatCursor-Windows-x64.zip
+          if-no-files-found: error
+  publish:
+    runs-on: ubuntu-latest
+    needs: package
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: stable
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum *.zip > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "Cat Cursor $GITHUB_REF_NAME" *.zip SHA256SUMS.txt

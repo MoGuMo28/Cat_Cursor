@@ -4,25 +4,25 @@
 
 ## 下载与安装
 
-| 版本 | 下载或获取方式 | 如何运行 |
-| --- | --- | --- |
-| Windows x64 稳定版 | [下载完整 ZIP](https://github.com/MoGuMo28/Cat_Cursor/archive/refs/heads/main.zip) | 完整解压后双击根目录的 `CatCursor.exe`。需要 .NET Framework 4.8。 |
-| Windows x64 预览版 | [下载独立 ZIP（e0b81d8）](https://raw.githubusercontent.com/MoGuMo28/Cat_Cursor/e0b81d8f0c39d51d478c95f745dece33ffc2b4f3/app/CatCursor-Windows-x64.zip) | 退出稳定版，解压后运行 `CatCursor-Next.exe`。需要 WebView2。这个包早于桌面架构重构。 |
-| macOS 预览版（Apple 芯片） | [查看桌面构建](https://github.com/MoGuMo28/Cat_Cursor/actions/workflows/cat-cross.yml) · [本机编译](docs/preview.md#macos) | 有 `Desktop-macOS` 产物时，下载并逐层解压 `CatCursor-mac.zip`，打开 `Cat Cursor Preview.app`。目前尚无已发布的 Mac 包，预览版未公证。 |
-| Android ARM64 实验版 | [下载 Debug APK 压缩包](https://github.com/MoGuMo28/Cat_Cursor/actions/runs/52465171320/artifacts/18122060539) | 解压后在 Android 设备上安装 `.apk`。使用悬浮宠物时才需要悬浮窗权限。 |
-| iOS 实验版（仅模拟器） | [下载模拟器压缩包](https://github.com/MoGuMo28/Cat_Cursor/actions/runs/52465171320/artifacts/18122301336) | 在 Apple 芯片 Mac 上启动 Xcode 的 iOS 模拟器，把解压出的主应用 `.app` 拖入模拟器。不能直接安装到 iPhone。 |
+请从 [GitHub Releases](https://github.com/MoGuMo28/Cat_Cursor/releases) 下载运行包。绿色 Code 菜单下的 Download ZIP 和 Releases 中的 Source code 只提供源码。
 
-**如何下载 GitHub Actions 构建包**
+| 版本 | 下载 | 使用说明 |
+|---|---|---|
+| Windows x64 稳定版 | [下载稳定版 ZIP](https://github.com/MoGuMo28/Cat_Cursor/releases/latest/download/CatCursor-Windows-x64.zip) | 完整解压，双击 CatCursor.exe。需要 .NET Framework 4.8。 |
+| Windows x64 预览版 | [下载旧预览版](https://github.com/MoGuMo28/Cat_Cursor/releases/download/v1.0.0/CatCursor-Windows-preview.zip) | 退出稳定版后运行 CatCursor-Next.exe，需要 WebView2。 |
+| Android ARM64 实验版 | [下载 APK 压缩包](https://github.com/MoGuMo28/Cat_Cursor/releases/download/v1.0.0/CatCursor-Android-debug.zip) | 解压安装调试版 APK。仅悬浮功能需要悬浮窗权限。 |
+| iOS 模拟器实验版 | [下载模拟器包](https://github.com/MoGuMo28/Cat_Cursor/releases/download/v1.0.0/CatCursor-iOS-simulator.zip) | 用 Apple 芯片 Mac 的 Xcode 模拟器运行，不能直接安装到 iPhone。 |
+| macOS Apple Silicon | [构建指南](docs/preview.md) | 暂无正式发布包。 |
 
-登录 GitHub 后打开构建记录，在页面底部的 **Artifacts** 中选择对应文件。构建包有保留期限，直链失效后可在 [Actions 历史记录](https://github.com/MoGuMo28/Cat_Cursor/actions) 查找更新的产物。桌面版使用 `Desktop-Windows` 和 `Desktop-macOS`，移动端使用 `CatCursor-Android-debug` 和 `CatCursor-iOS-simulator`。若没有对应产物，请参阅[构建指南](docs/preview.md)。
+每版的 SHA256SUMS.txt 可用于核对下载文件。[Actions](https://github.com/MoGuMo28/Cat_Cursor/actions) 用于开发测试，临时构建有保留期限。
 
 ## Windows 稳定版使用说明
 
 右键托盘图标，选择 Settings 调整速度、外观及互动。Ctrl + Alt + C 切换系统光标，退出后恢复。
 
-无需安装 Node.js、运行 npm 或编译。请解压到可写目录，保留 assets 和 src，不要直接在压缩包里启动。
+无需安装 Node.js、运行 npm 或编译。请解压到可写目录，保留所有随附目录，不要直接在压缩包里启动。
 
-首次启动自动校验并解压随附的 Node.js 24.14.1 和 @napi-rs/canvas 0.1.80 到 .runtime，之后可离线启动。请保留所有 runtime-win-x64.zip 分卷。退出后可删除 .runtime，下次会自动重建。第三方许可在解压后的 NODE-LICENSE.txt 和 node_modules/@napi-rs/canvas/LICENSE。
+v1.0.0 首次启动自动校验并解压随附的 Node.js 24.14.1 和 @napi-rs/canvas 0.1.80 到 .runtime，之后可离线启动。请保留所有 runtime-win-x64.zip 分卷。退出后可删除 .runtime，下次会自动重建。第三方许可在解压后的 NODE-LICENSE.txt 和 node_modules/@napi-rs/canvas/LICENSE。
 
 ### 从源码构建（仅开发时需要）
 
@@ -30,9 +30,9 @@
 
     npm.cmd ci
     .\build.ps1
-    .\CatCursor.exe
+    .\build\stable\CatCursor.exe
 
-源码在 src 目录，托盘图标在 assets 目录。运行时需要保留 src/animate.js、src/frame.js、src/rig.js、src/whaleGirl.js、src/whaleHead.js 和 assets 中的运行包。首次运行自动生成 settings.xml。
+稳定版源码在 src，构建输出位于 build/stable，包含独立的 runtime 目录。发布时推送 vX.Y.Z 标签，GitHub Actions 会在干净环境中构建、验证并发布 Windows 稳定包和校验文件。详见 [发布说明](legacy/README.md)。
 
 动画控制器和小猫图形来源于 [Cat cursor](https://cat-cursor-xi.vercel.app/)，作者 [bitan_builds](https://x.com/bitan_builds)。第三方素材与代码的再发布许可尚未确认。
 
