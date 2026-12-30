@@ -1,0 +1,43 @@
+name: Publish original desktop and mobile downloads
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/migrate-downloads.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9aabc5bbb34a195d8ed2a55fd14087c40581f316
+      - name: Package existing downloads
+        run: |
+          set -eu
+          mkdir -p out stable/assets stable/src
+          cat assets/runtime-win-x64.zip.* | sha256sum | grep -i '^78b0a5ee4686ef95707d2b982ae0cce074efc5456edb58b557c4a65913706537 '
+          cp CatCursor.exe stable/
+          cp src/*.js stable/src/
+          cp assets/runtime-win-x64.zip.* assets/Fredoka-OFL.txt stable/assets/
+          (cd stable && zip -q -r -0 ../out/CatCursor-Windows-x64.zip .)
+          curl -fLsS --retry 3 https://raw.githubusercontent.com/MoGuMo28/Cat_Cursor/e0b81d8f0c39d51d478c95f745dece33ffc2b4f3/app/CatCursor-Windows-x64.zip -o out/CatCursor-Windows-preview.zip
+          unzip -tq out/CatCursor-Windows-preview.zip
+      - name: Preserve experimental builds when available
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for pair in 18122060539:Android-debug 18122301336:iOS-simulator; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${pair%:*}/zip" > mobile.zip && unzip -tq mobile.zip; then
+              mv mobile.zip "out/CatCursor-${pair#*:}.zip"
+            fi
+          done
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          sha256sum *.zip > SHA256SUMS.txt
+          gh release create v1.0.0 --target 9aabc5bbb34a195d8ed2a55fd14087c40581f316 --title 'Cat Cursor 1.0.0' --notes 'Windows x64 稳定版请下载 CatCursor-Windows-x64.zip，完整解压后运行 CatCursor.exe。preview 为旧预览版，Android debug 和 iOS 模拟器包仅用于测试。' ./*
