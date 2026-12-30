@@ -30,7 +30,17 @@
 | `scripts/`、`tests/` | 构建工具、图集生成和自动化测试 |
 | `build/`、`dist/` | 本地构建产物和前端输出，均不纳入版本控制 |
 
-参阅[架构与扩展](docs/architecture.md)、[稳定版发布](legacy/README.md)、[合并验证记录](docs/merge-readiness.md)和[待办事项](TODO.md)。
+## 开发与设计文档
+
+| 目标 | 文档 |
+|---|---|
+| 了解模块边界、平台职责和资源注册 | [架构与扩展](docs/architecture.md) |
+| 调试动画、跟随、拍球、音效和配置 | [技术实现指南](docs/technical.md) |
+| 制作角色、查看动作图集或替换素材 | [美术制作与接入手册](docs/art.md) |
+| 本地运行和验证各平台 | [构建指南](docs/preview.md) · [Windows 稳定版发布](legacy/README.md) |
+| 查看历史验证范围和已知问题 | [合并验证记录](docs/merge-readiness.md) · [待办事项](TODO.md) |
+
+当前 macOS 源码支持四种光标样式。点击其他应用后系统箭头可能重现，按 Control + Option + C 可切回系统光标。下文的快捷键、图库容量和休眠帧率说明适用于 Windows C# 稳定版。
 
 ## Windows 稳定版使用说明
 

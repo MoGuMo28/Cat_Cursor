@@ -31,6 +31,8 @@ open "$app"
 
 在 Settings → Appearance → Cursor 选择 System（默认）、Black Dot、Cat Paw 或 Hidden，重启后沿用设置。按 Control + Option + C 可从任意自定义样式恢复系统光标，再按一次切换到黑点。快捷键被占用时可从设置切回 System。退出应用会恢复系统光标。
 
+已知限制见[待办事项](../TODO.md)。点击其他应用后系统箭头可能重现。`--cursor-test` 验证四种样式和浮层状态，跨应用、全屏和快捷键仍需人工检查。
+
 ## Windows
 
 [稳定版入口](../legacy/README.md)继续使用 .NET Framework 4.8，在根目录执行 `./build.ps1`，由它调用 `legacy/windows/build.ps1`，输出至 `build/stable/`。新版需要 Rust stable、MSVC 构建工具和 WebView2。两版分别保存配置，使用时只启动一个客户端。
@@ -49,4 +51,4 @@ npm.cmd run tauri -w @cat/windows -- build --no-bundle
 
 移动端为实验项目。Android 与 iOS 共用 Tauri 的生成工程入口，平台源文件位于 apps/mobile。详见[手动构建工作流](../.github/workflows/mobile.yml)。不将模拟移动端的浏览器检查视作设备验证。本次 iOS 专项修改仅保留在本地 codex/ios-experiment 分支。
 
-参阅[架构与扩展](architecture.md)和[本地合并检查](merge-readiness.md)。
+参阅[架构与扩展](architecture.md)、[技术实现指南](technical.md)、[美术参考图更新方法](art.md#handoff)和[历史合并检查](merge-readiness.md)。
