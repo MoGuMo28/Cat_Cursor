@@ -35,7 +35,7 @@ type Invoke = <K extends keyof Commands>(
 declare global {
   interface Window {
     __TAURI__?: { core: { invoke: Invoke } }
-    catHost?: { invoke: Invoke }
+    catHost?: { invoke: Invoke; customCursor?: boolean }
     pose?: (action: string) => void
   }
 }
@@ -93,7 +93,7 @@ export function connect(): PlatformAdapter {
   return {
     mode,
     capabilities: {
-      customCursor: !!invoke && !window.catHost && /Windows/i.test(navigator.userAgent),
+      customCursor: window.catHost ? window.catHost.customCursor === true : !!invoke && /Windows/i.test(navigator.userAgent),
       overlay: android && !!invoke,
       desktop: mode === 'desktop',
     },

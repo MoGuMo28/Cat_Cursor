@@ -7,6 +7,7 @@ final class SettingsWindow: NSWindow {
 }
 
 final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
+    let cursor = DesktopCursor()
     let yarn = Yarn(frame:NSRect(x:0,y:0,width:64,height:56))
     let webData: WKWebsiteDataStore = CommandLine.arguments.contains(where: { $0.hasSuffix("-test") })
         ? .nonPersistent() : .default()
@@ -28,7 +29,21 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
         menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(withTitle: "Quit Cat Cursor", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         status.menu = menu
+        cursor.onToggle = { [weak self] in
+            guard let self else { return }
+            let next: DesktopCursor.Style = self.cursor.style == .system ? .dot : .system
+            guard self.cursor.apply(next) else { return }
+            let web = self.windows["desktop"]?.contentView as? WKWebView
+            web?.evaluateJavaScript("window.dispatchEvent(new CustomEvent('cursorchange',{detail:'\(next.rawValue)'}))")
+        }
+        if !CommandLine.arguments.contains(where: { $0.hasSuffix("-test") }) { cursor.registerShortcut() }
         showSettings()
+        if CommandLine.arguments.contains("--cursor-test") {
+            DispatchQueue.main.asyncAfter(deadline: .now()+2) {
+                self.testCursor([.dot, .paw, .hidden, .system])
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now()+12) { self.cursor.stop(); exit(2) }
+        }
         if CommandLine.arguments.contains("--yarn-test") {
             let p = CGPoint(x:NSScreen.screens[0].visibleFrame.midX,y:NSScreen.screens[0].visibleFrame.midY)
             testTarget = CGPoint(x:p.x-95,y:p.y)
@@ -52,6 +67,26 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
         if CommandLine.arguments.contains("--smoke-test") {
             DispatchQueue.main.asyncAfter(deadline: .now()+4) { self.smokeTest() }
             DispatchQueue.main.asyncAfter(deadline: .now()+12) { exit(2) }
+        }
+    }
+
+    private func testCursor(_ styles: [DesktopCursor.Style]) {
+        guard let next = styles.first else { cursor.stop(); exit(0) }
+        let web = windows["desktop"]!.contentView as! WKWebView
+        web.evaluateJavaScript("""
+        (() => {
+            const select = document.querySelector('#options select')
+            select.value = '\(next.rawValue)'
+            if (!select.selectedOptions[0]?.disabled) select.dispatchEvent(new Event('change'))
+        })()
+        """) { _, error in
+            DispatchQueue.main.asyncAfter(deadline: .now()+0.2) {
+                let visible = next == .dot || next == .paw
+                print("Cursor", self.cursor.style.rawValue, "overlay", self.cursor.overlayVisible)
+                guard error == nil, self.cursor.style == next,
+                      self.cursor.overlayVisible == visible else { self.cursor.stop(); exit(1) }
+                self.testCursor(Array(styles.dropFirst()))
+            }
         }
     }
 
@@ -93,6 +128,10 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
                 }
             }
         }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        cursor.stop()
     }
 
     @objc func showSettings() {
@@ -137,7 +176,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
         let bridge = config.userContentController
         bridge.addScriptMessageHandler(self, contentWorld: .page, name: "native")
         bridge.addUserScript(WKUserScript(source: """
-        window.catHost={invoke:(cmd,args)=>window.webkit.messageHandlers.native.postMessage({cmd,args:args||{}})}
+        window.catHost={customCursor:true,invoke:(cmd,args)=>window.webkit.messageHandlers.native.postMessage({cmd,args:args||{}})}
         """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let web = WKWebView(frame: rect, configuration: config)
         web.setValue(false, forKey: "drawsBackground")
@@ -202,6 +241,9 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRep
                 "ballVisible":yarn.visible,"edges":edges
             ]
             return replyHandler(result,nil)
+        case "cursor" where w === windows["desktop"]:
+            guard let raw = args["style"] as? String, let style = DesktopCursor.Style(rawValue: raw),
+                  cursor.apply(style) else { return replyHandler(nil, "Could not apply cursor") }
         case "action" where w === windows["desktop"]:
             switch args["name"] as? String {
             case "ball-on": yarn.show(true)

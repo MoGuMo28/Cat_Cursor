@@ -17,7 +17,7 @@ const desktopSettings = mode === 'desktop'
 let updateGallery: undefined | (() => void)
 if (desktopSettings) windowKeys()
 const action = platform.windows.action
-const windows = platform.capabilities.customCursor
+const customCursor = platform.capabilities.customCursor
 const settings = new Settings(platform.storage)
 const prefs = settings.values
 for (const [key, value] of Object.entries(themes.resolve('classic', 'classic').tokens))
@@ -108,7 +108,15 @@ if (mode === 'yarn') {
   }
 }
 if (mode === 'desktop') {
-  if (windows && prefs.Cursor !== 'System')
+  if (customCursor)
+    window.addEventListener('cursorchange', (event) => {
+      const style = (event as CustomEvent).detail
+      if (style === 'System' || style === 'Black Dot') {
+        settings.set('Cursor', style)
+        panel.refresh()
+      }
+    })
+  if (customCursor && prefs.Cursor !== 'System')
     platform.cursor.set(prefs.Cursor).catch(() => {
       settings.set('Cursor', 'System')
       save()

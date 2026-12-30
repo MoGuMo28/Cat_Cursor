@@ -12,7 +12,7 @@ export function sidebar(
 ) {
   const { mode } = platform
   const desktopSettings = mode === 'desktop'
-  const windows = platform.capabilities.customCursor
+  const customCursor = platform.capabilities.customCursor
   const prefs = settings.values
   let tab = 0
   const tabs = ['Appearance', 'Actions', 'Library', 'Sound']
@@ -56,16 +56,20 @@ export function sidebar(
         const select = document.createElement('select')
         for (const style of def.choices!) {
           const option = new Option(style, style)
-          option.disabled = !windows && style !== 'System'
+          option.disabled = !customCursor && style !== 'System'
           select.add(option)
         }
-        select.value = windows ? prefs.Cursor : 'System'
+        select.value = customCursor ? prefs.Cursor : 'System'
         select.onchange = async () => {
+          const style = select.value
+          select.disabled = true
           try {
-            await platform.cursor.set(select.value)
-            settings.set('Cursor', select.value)
+            await platform.cursor.set(style)
+            settings.set('Cursor', style)
           } catch {
-            settings.set('Cursor', (select.value = 'System'))
+            select.value = prefs.Cursor
+          } finally {
+            select.disabled = false
           }
           save()
         }

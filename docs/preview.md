@@ -21,10 +21,13 @@ app="build/macos/Cat Cursor Preview.app"
 codesign --verify --deep --strict "$app"
 "$app/Contents/MacOS/CatCursor" --smoke-test
 "$app/Contents/MacOS/CatCursor" --yarn-test
+"$app/Contents/MacOS/CatCursor" --cursor-test
 open "$app"
 ```
 
 使用菜单栏图标打开设置或退出。运行新版前请退出已经启动的旧预览，避免两只宠物重叠。构建会使用 Tauri 的图标生成命令，不需要 Rust 编译器。AppKit 是唯一维护的 Mac 窗口实现。
+
+在 Settings → Appearance → Cursor 选择 System（默认）、Black Dot、Cat Paw 或 Hidden，重启后沿用设置。按 Control + Option + C 可从任意自定义样式恢复系统光标，再按一次切换到黑点。快捷键被占用时可从设置切回 System。退出应用会恢复系统光标。
 
 ## Windows
 
@@ -38,7 +41,7 @@ cargo test --manifest-path apps/windows/src-tauri/Cargo.toml --lib
 npm.cmd run tauri -w @cat/windows -- build --no-bundle
 ```
 
-新版程序位于 `apps/windows/src-tauri/target/release/cat-cursor.exe`。系统光标为默认值。自定义光标仅限 Windows，测试后检查退出恢复。新版预览包由 CI 构建，不随源码提交。
+新版程序位于 `apps/windows/src-tauri/target/release/cat-cursor.exe`。系统光标为默认值。测试自定义光标时检查退出恢复。新版预览包由 CI 构建，不随源码提交。
 
 ## 移动端
 
