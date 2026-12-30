@@ -1,10 +1,13 @@
 'use strict'
-require('./rig.js')
-const drawGirl=require('./whaleGirl')
+// Portable builds place the shared renderer next to this entry point.
+const runtime = require('node:fs').existsSync(require('node:path').join(__dirname, 'rig.js'))
+  ? './' : '../../packages/engine/runtime/'
+require(runtime + 'rig.js')
+const drawGirl=require(runtime + 'whaleGirl')
 const {createCanvas}=require('@napi-rs/canvas')
 const side=require.main===module && Number(process.argv[2]) || 256
 const canvas=createCanvas(side,side)
-const frame=require('./frame')(canvas,drawGirl,process.argv.includes('--test'))
+const frame=require(runtime + 'frame')(canvas,drawGirl,process.argv.includes('--test'))
 function render(input){
   const {left,top,hit,yaw,index,replay,step}=frame(input)
   const pixels=canvas.data()

@@ -16,6 +16,22 @@
 
 每版的 SHA256SUMS.txt 可用于核对下载文件。[Actions](https://github.com/MoGuMo28/Cat_Cursor/actions) 用于开发测试，临时构建有保留期限。
 
+## 项目结构与开发入口
+
+首次开发请在仓库根目录使用 Node.js 24 执行 `npm ci`。运行 `npm test` 检查共享代码和界面，macOS 可用 `BROWSER=webkit npm test`，浏览器安装方法见[构建与验证指南](docs/preview.md)。
+
+| 目录 | 用途 |
+|---|---|
+| `apps/` | macOS 原生应用、Windows 新版和移动端实验项目 |
+| `packages/` | 共享业务模块，骨骼和动画实现在 `packages/engine/runtime/` |
+| `legacy/windows/` | Windows 稳定版 C# 源码、动画进程入口和构建脚本 |
+| `assets/` | 原始图片、图标、字体及许可 |
+| `resources/` | 宠物、动作、音效、主题、光标和道具配置 |
+| `scripts/`、`tests/` | 构建工具、图集生成和自动化测试 |
+| `build/`、`dist/` | 本地构建产物和前端输出，均不纳入版本控制 |
+
+参阅[架构与扩展](docs/architecture.md)、[稳定版发布](legacy/README.md)、[合并验证记录](docs/merge-readiness.md)和[待办事项](TODO.md)。
+
 ## Windows 稳定版使用说明
 
 右键托盘图标，选择 Settings 调整速度、外观及互动。Ctrl + Alt + C 切换系统光标，退出后恢复。
@@ -32,7 +48,7 @@ v1.0.0 首次启动自动校验并解压随附的 Node.js 24.14.1 和 @napi-rs/c
     .\build.ps1
     .\build\stable\CatCursor.exe
 
-稳定版源码在 src，构建输出位于 build/stable，包含独立的 runtime 目录。发布时推送 vX.Y.Z 标签，GitHub Actions 会在干净环境中构建、验证并发布 Windows 稳定包和校验文件。详见 [发布说明](legacy/README.md)。
+稳定版 C# 源码在 `legacy/windows/src/`，构建输出位于 build/stable，包含独立的 runtime 目录。发布时推送 vX.Y.Z 标签，GitHub Actions 会在干净环境中构建、验证并发布 Windows 稳定包和校验文件。详见 [发布说明](legacy/README.md)。
 
 动画控制器和小猫图形来源于 [Cat cursor](https://cat-cursor-xi.vercel.app/)，作者 [bitan_builds](https://x.com/bitan_builds)。第三方素材与代码的再发布许可尚未确认。
 

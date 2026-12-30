@@ -1,5 +1,5 @@
-require('./rig.js')
-const drawGirl=require('./whaleGirl')
+require('../packages/engine/runtime/rig.js')
+const drawGirl=require('../packages/engine/runtime/whaleGirl')
 const {createCanvas,loadImage}=require('@napi-rs/canvas')
 const canvas=createCanvas(16*96,8*96), ctx=canvas.getContext('2d')
 const keys='idle walk run sit loading lieDown sleep wake pawLeft pawRight pawBoth spinFall purr360 stretch meow roll'.split(' ')

@@ -1,5 +1,5 @@
-import createRenderer from '../../src/frame'
-import drawGirl from '../../src/whaleGirl'
+import createRenderer from './runtime/frame'
+import drawGirl from './runtime/whaleGirl'
 import { Behavior, type MotionEvent, type Trigger } from '../core/behavior'
 declare const CatClips: { names: string[]; clips: Record<string, { duration: number; loop: boolean }> }
 export const clips = CatClips.names

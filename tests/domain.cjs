@@ -73,7 +73,7 @@ test('manifest validation, built-in fallback and stable clip IDs', () => {
   }
   assert.equal(coats.length, 8)
   assert.equal(pets.resolve('missing', 'black').id, 'black')
-  require('../src/rig.js')
+  require('../packages/engine/runtime/rig.js')
   assert.deepEqual(
     actions.map((a) => a.id),
     CatClips.names

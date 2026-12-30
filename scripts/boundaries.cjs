@@ -21,7 +21,6 @@ for (const [name, allowed] of Object.entries(graph)) {
       const ref = path.relative('.', path.resolve(path.dirname(file), spec)).split(path.sep)
       if (ref[0] === 'packages' && (ref[1] === name || allowed.includes(ref[1]))) continue
       if (name === 'resources' && ref[0] === 'resources' && spec.endsWith('.json')) continue
-      if (name === 'engine' && ['../../src/frame', '../../src/whaleGirl'].includes(spec)) continue
       throw Error(file + ' cannot import ' + spec)
     }
     if (

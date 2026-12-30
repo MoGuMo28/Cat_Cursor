@@ -11,6 +11,8 @@
 | `BROWSER=chrome npm test` | 在 macOS 使用本机 Chrome |
 | `npx playwright-core install webkit` 和 `BROWSER=webkit npm test` | 安装匹配的 WebKit 并验证界面和资源库 |
 
+`npm run build` 从 `assets/` 读取原始素材，通过 `scripts/thumbnails.js` 在 `build/art/` 生成图集和图标，再将前端文件、共享骨骼脚本和图集输出到 `dist/`。宠物和动作等声明式配置位于 `resources/`。请从仓库根目录运行构建命令，避免直接在源码目录生成图片。
+
 ## macOS
 
 使用 Apple Command Line Tools、AppKit 和 WKWebView。应用沿用原预览版的 Bundle ID。正常启动使用默认 WebKit 数据存储，命令行测试共用隔离的临时存储。应用使用本地临时签名，未公证。
@@ -31,7 +33,7 @@ open "$app"
 
 ## Windows
 
-[稳定版入口](../legacy/README.md)继续使用 .NET Framework 4.8，在根目录执行 `build.ps1`。新版需要 Rust stable、MSVC 构建工具和 WebView2。两版分别保存配置，使用时只启动一个客户端。
+[稳定版入口](../legacy/README.md)继续使用 .NET Framework 4.8，在根目录执行 `./build.ps1`，由它调用 `legacy/windows/build.ps1`，输出至 `build/stable/`。新版需要 Rust stable、MSVC 构建工具和 WebView2。两版分别保存配置，使用时只启动一个客户端。
 
 ```powershell
 npm.cmd ci
